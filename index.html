@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kosmologie</title>
+<meta name="claude:search" content="Interaktive Zeitleiste der Entwicklung des Universums vom Urknall bis heute, maßstabsgetreu mit Zwei-Finger-Zoom und linearer oder logarithmischer Achse. Über der schmalen Zeitleiste läuft eine große Animationsbühne zur jeweiligen Epoche, mit einblendbarer Erklärung und einem Filmmodus, der alle Epochen nacheinander abspielt. Dazu eine mitlaufende Rotverschiebungs-Skala z mit Rechner. Dunkelviolettes Design mit glühender Farbleiste, ähnlich einem kosmischen Kalender.">
+<link rel="artifact-thumbnail" href="icon-512.png">
+<meta name="theme-color" content="#170A2A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kosmologie">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#170A2A;--fr:#D9CCFF;--tx:#EDE6FF;--ax:#A396C4;--card:#1B0D31}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background-image:linear-gradient(115deg,transparent 0%,transparent 27%,rgba(217,204,255,.075) 35%,transparent 43%,transparent 59%,rgba(217,204,255,.05) 63%,transparent 67%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 6px;flex-wrap:wrap;z-index:3;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font-size:20px;font-weight:500;margin:0 auto 0 0;letter-spacing:.05em;display:flex;align-items:center;gap:9px;pointer-events:none}
+h1 img{width:30px;height:30px;border-radius:7px}
+.btn{border:1px solid var(--fr);color:var(--tx);background:rgba(23,10,42,.6);border-radius:8px;padding:7px 12px;font-size:14px;font-family:inherit;cursor:pointer;line-height:1.1;min-height:34px}
+.btn.on{background:var(--fr);color:var(--bg);font-weight:600}
+.btn:active{transform:scale(.97)}
+.seg{display:flex}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:8px 0 0 8px}.seg .btn:last-child{border-radius:0 8px 8px 0;border-left:none}
+.sq{width:34px;padding:0;font-size:18px}
+#stage{position:absolute;left:10px;right:10px;top:70px;height:300px;display:flex;z-index:1;background:#0E0619;border-top:1px solid var(--fr);border-bottom:1px solid var(--fr);box-shadow:0 -2px 6px -3px var(--fr),0 2px 6px -3px var(--fr)}
+#sa{position:relative;flex:1 1 100%;min-width:0;min-height:0;cursor:pointer;display:flex;flex-direction:column}
+#sbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 12px;min-height:38px;border-bottom:1px solid rgba(217,204,255,.25);background:rgba(23,10,42,.55)}
+#cvw{position:relative;flex:1 1 auto;min-height:0}
+#scv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stx{display:none;overflow:auto;-webkit-user-select:text;user-select:text;padding:14px 18px 16px;border-left:1px solid rgba(217,204,255,.5)}
+#stage.split #sa{flex:0 0 50%}
+#stage.split #stx{display:block;flex:0 0 50%}
+#stx h2{margin:0;font-size:21px;font-weight:500}
+#stx .meta,#card .meta{font-size:13px;color:var(--ax);margin:6px 0 8px;line-height:1.55}
+#stx .meta b,#card .meta b{color:var(--tx);font-weight:500}
+#stx p,#card p{font-size:15.5px;line-height:1.6;margin:10px 0}
+@media (max-width:700px){#stage{flex-direction:column}#stage.split #sa{flex:0 0 48%}#stage.split #stx{flex:1 1 52%;border-left:none;border-top:1px solid rgba(217,204,255,.5);padding:10px 14px}#stx h2{font-size:18px}#stx p{font-size:14.5px}}
+#sttl{flex:1 1 auto;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sttl span{color:var(--ax);font-size:13px}
+#shint{flex:0 0 auto;font-size:12px;color:var(--ax);pointer-events:none;transition:opacity 1s;white-space:nowrap}
+#film{flex:0 0 auto;display:none;gap:5px;align-items:center}
+#film .btn{min-height:28px;padding:3px 9px;font-size:13px}
+#film span{font-size:12.5px;color:var(--ax);padding:0 4px}
+#readout{position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:calc(env(safe-area-inset-bottom) + 10px);border:1px solid rgba(217,204,255,.55);border-radius:10px;padding:6px 14px;font-size:13.5px;text-align:center;background:rgba(23,10,42,.75);box-shadow:0 0 8px rgba(217,204,255,.18);max-width:94vw;z-index:2;cursor:pointer;line-height:1.45}
+#readout b{font-weight:600}
+#readout .m{color:var(--ax)}
+@media (max-width:600px){#readout{font-size:12.5px;padding:5px 10px}}
+#veil{position:absolute;inset:0;z-index:4;display:none}
+#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,600px);max-height:90vh;overflow:auto;background:var(--card);border:1px solid var(--fr);border-radius:14px;box-shadow:0 0 14px rgba(217,204,255,.28);z-index:5;display:none;padding:14px 16px 16px;-webkit-user-select:text;user-select:text;touch-action:pan-y}
+#card h2{margin:0;font-size:20px;font-weight:500;padding-right:40px}
+#card .x{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;font-size:18px}
+#acv{width:100%;height:min(240px,38vh);display:block;border-radius:10px;background:#0E0619;border-top:1px solid var(--fr);border-bottom:1px solid var(--fr)}
+.ctl{display:flex;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
+.mod{font-size:13px;color:var(--ax);border-left:2px solid var(--ax);padding:2px 0 2px 10px;margin:10px 0;line-height:1.5}
+.zrow{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:8px 0}
+.zrow span:nth-child(odd){color:var(--ax)}
+input[type=range]{width:100%;accent-color:#D9CCFF;margin:8px 0}
+.formel{font-size:17px;text-align:center;margin:10px 0;padding:8px;border:1px solid rgba(217,204,255,.4);border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<header>
+  <h1><img id="logo" alt="">Kosmologie</h1>
+  <div class="seg"><button class="btn on" id="bLin">Linear</button><button class="btn" id="bLog">Logarithmisch</button></div>
+  <button class="btn" id="bFilm">Film ▶</button>
+  <button class="btn" id="bZ" title="Rotverschiebung z">z</button>
+  <button class="btn" id="bAll" title="Gesamtansicht">Gesamt</button>
+  <button class="btn sq" id="zOut" aria-label="Herauszoomen">−</button><button class="btn sq" id="zIn" aria-label="Hineinzoomen">+</button>
+  <button class="btn sq" id="bHelp" title="Hilfe">?</button>
+</header>
+<div id="stage">
+  <div id="sa"><div id="sbar"><div id="sttl"></div><div id="shint">Antippen: Erklärung ein/aus</div>
+    <div id="film"><button class="btn" id="fPrev" aria-label="Zurück">⏮</button><button class="btn" id="fPlay" aria-label="Pause">⏸</button><button class="btn" id="fNext" aria-label="Weiter">⏭</button><button class="btn" id="fStop" aria-label="Film beenden">■</button><span id="fCnt"></span></div></div>
+    <div id="cvw"><canvas id="scv"></canvas></div></div>
+  <div id="stx"></div>
+</div>
+<div id="readout"></div>
+<div id="veil"></div>
+<div id="card"></div>
+
+<script>
+"use strict";
+// ---------- Grundgrößen ----------
+const YR=3.15576e7, MYR=YR*1e6, GYR=YR*1e9, TAU=Math.PI*2;
+const H0=67.7/3.0857e19, Om=0.31, Or=9.1e-5, OL=1-Om-Or, TCMB=2.7255;
+const Hof=a=>H0*Math.sqrt(Or/(a*a*a*a)+Om/(a*a*a)+OL);
+// t(a) numerisch: dt = dln a / H
+const LNA=[],LNT=[];let T0=0;
+(function(){
+  const l0=Math.log(1e-34), l1=1.25, N=24000, d=(l1-l0)/N;
+  let a=Math.exp(l0), t=a*a/(2*H0*Math.sqrt(Or));
+  for(let i=0;i<=N;i++){
+    const ln=l0+i*d; LNA.push(ln); LNT.push(Math.log(t));
+    const a1=Math.exp(ln),a2=Math.exp(ln+d); t+=d*0.5*(1/Hof(a1)+1/Hof(a2));
+  }
+  T0=tOfA(1);
+})();
+function interp(xs,ys,x){let lo=0,hi=xs.length-1;if(x<=xs[0])return null;if(x>=xs[hi])return null;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(xs[m]<=x)lo=m;else hi=m}
+  return ys[lo]+(ys[hi]-ys[lo])*(x-xs[lo])/(xs[hi]-xs[lo]);}
+function tOfA(a){if(a<=Math.exp(LNA[0]))return a*a/(2*H0*Math.sqrt(Or));const v=interp(LNA,LNT,Math.log(a));return v===null?Infinity:Math.exp(v);}
+function aOfT(t){if(t<=0)return 0;if(t<=Math.exp(LNT[0]))return Math.sqrt(2*H0*Math.sqrt(Or)*t);const v=interp(LNT,LNA,Math.log(t));return v===null?Math.exp(LNA[LNA.length-1]):Math.exp(v);}
+const zOfT=t=>1/aOfT(t)-1;
+const tOfZ=z=>tOfA(1/(1+z));
+const T_INFL=1e-32, T_REK=380000*YR;
+const tAcc=tOfA(Math.cbrt(Om/(2*OL))), tLam=tOfA(Math.cbrt(Om/OL)), tEq=tOfA(Or/Om);
+
+// ---------- Formatierung ----------
+const SUPM={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(c=>SUPM[c]||c).join('');
+const de=(x,d=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
+function sci(x,d=1){if(x===0)return '0';let e=Math.floor(Math.log10(Math.abs(x)));let m=x/Math.pow(10,e);m=Number(m.toFixed(d));if(Math.abs(m)>=10){m/=10;e++}
+  const ms=de(m,d);return (ms==='1'?'':ms+' · ')+'10'+sup(e);}
+function sig3(x){const p=Math.max(0,2-Math.floor(Math.log10(Math.abs(x))));return de(Number(x.toFixed(Math.min(p,6))),p);}
+function fmtTime(t){
+  if(t<=0)return 'Urknall';
+  if(t<1e-3)return sci(t)+' s';
+  if(t<1)return de(t,3)+' s';
+  if(t<60)return sig3(t)+' s';
+  if(t<3600)return sig3(t/60)+' min';
+  if(t<86400)return sig3(t/3600)+' h';
+  if(t<YR)return sig3(t/86400)+' Tage';
+  const y=t/YR;
+  if(y<1e6)return de(Number(y.toPrecision(3)))+' Jahre';
+  if(y<1e9)return sig3(y/1e6)+' Mio. Jahre';
+  return de(y/1e9,2)+' Mrd. Jahre';
+}
+function fmtZ(z){if(!isFinite(z))return '—';if(z<10)return de(z,2);if(z<1e5)return de(Math.round(z));return sci(z,1);}
+function fmtK(T){if(T<10)return de(T,2)+' K';if(T<1e5)return de(Math.round(T))+' K';return sci(T,1)+' K';}
+function fmtYears(y,d=2){if(y<1e6)return de(y,0)+' J.';if(y<1e9)return de(y/1e6,d)+' Mio. J.';return de(y/1e9,d)+' Mrd. J.';}
+function zInfo(t){
+  if(t<T_INFL)return {z:null,txt:'nicht definiert'};
+  const z=zOfT(t);return {z,txt:fmtZ(z)+(z>1090?' (nicht beobachtbar)':'')};
+}
+
+// ---------- Farben der Zeitleiste (Glut, Bordeaux) ----------
+const STOPS=[[-46,'#FFFFFF'],[-33,'#EDF0FF'],[-14,'#F6F4FF'],[-6,'#FFF5E0'],[2.3,'#FFE9B0'],[11.2,'#FFB35C'],[12.85,'#A8443A'],[13.6,'#5C1A2B'],[14.6,'#120E18'],[15.6,'#120E18'],[16.2,'#6F8FD8'],[17.2,'#9FA8E6'],[17.7,'#C9C2F0']]
+  .map(([u,c])=>[u,parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+function colorAt(t){const u=t<=0?-46:Math.log10(t);
+  if(u<=STOPS[0][0])return 'rgb(255,255,255)';
+  for(let i=1;i<STOPS.length;i++){if(u<=STOPS[i][0]){const A=STOPS[i-1],B=STOPS[i],f=(u-A[0])/(B[0]-A[0]);
+    return 'rgb('+Math.round(A[1]+(B[1]-A[1])*f)+','+Math.round(A[2]+(B[2]-A[2])*f)+','+Math.round(A[3]+(B[3]-A[3])*f)+')'}}
+  const L=STOPS[STOPS.length-1];return 'rgb('+L[1]+','+L[2]+','+L[3]+')';}
+
+// ---------- Inhalte ----------
+const MOD_Q='Modellvorstellung: Quarks haben weder Farbe noch eine Größe im Alltagssinn – „Farbladung“ ist nur ein Name für eine Eigenschaft.';
+const EP=[
+ {id:'planck',n:'Planck-Ära',k:'Planck',a:0,b:5.39e-44,anim:'planck',
+  txt:'Die ersten 10⁻⁴³ Sekunden. Raum und Zeit sind hier vermutlich nicht mehr glatt, sondern brodeln als „Quantenschaum“. Alle vier Grundkräfte könnten zu einer einzigen vereint gewesen sein. Für diese Phase gibt es noch keine gesicherte Theorie – es fehlt eine Quantentheorie der Gravitation.',
+  mod:'Symbolbild: Niemand weiß, wie es hier „aussah“. Hier endet die bekannte Physik.'},
+ {id:'gut',n:'GUT-Ära',k:'GUT',a:5.39e-44,b:1e-36,anim:'kraefte',p:{f:[0,1]},
+  txt:'Die Gravitation hat sich abgespalten. Starke, schwache und elektromagnetische Kraft sind nach den „Großen Vereinheitlichten Theorien“ (GUT) noch eine einzige Kraft. Am Ende der Ära, bei etwa 10⁻³⁶ s und 10²⁸ K, trennt sich die starke Kraft ab.',
+  mod:'Hypothese: Die GUT-Vereinigung ist experimentell noch nicht bestätigt.'},
+ {id:'inflation',n:'Inflation',k:'Infl.',a:1e-36,b:1e-32,anim:'inflation',
+  txt:'In einem winzigen Augenblick bläht sich der Raum um mindestens den Faktor 10²⁶ auf – der Bereich, der heute unser beobachtbares Universum ist, wächst von weit kleiner als ein Proton auf etwa Grapefruitgröße. Winzige Quantenschwankungen werden dabei auf kosmische Größe gezogen: Sie sind die Keime aller späteren Galaxien. Die Inflation erklärt, warum das Universum so flach und so gleichmäßig ist.',
+  mod:'Gut gestützte Theorie, der genaue Mechanismus ist aber unbekannt. Vor dem Ende der Inflation ist z nicht sinnvoll definiert.'},
+ {id:'quark',n:'Quark-Ära',k:'Quarks',a:1e-32,b:1e-6,anim:'quark',
+  txt:'Das Universum ist eine extrem heiße „Suppe“ aus Quarks, Antiquarks und Gluonen – das Quark-Gluon-Plasma. Teilchen und Antiteilchen entstehen ständig aus Energie und vernichten sich wieder. Bei etwa 10⁻¹² s trennen sich elektromagnetische und schwache Kraft, und die Teilchen erhalten über das Higgs-Feld ihre Masse. Ein solches Plasma kann man heute am CERN für Sekundenbruchteile herstellen.',mod:MOD_Q},
+ {id:'hadron',n:'Hadronen-Ära',k:'Hadronen',a:1e-6,b:1,anim:'hadron',
+  txt:'Bei etwa 10¹² K ist es kühl genug: Je drei Quarks binden sich zu Protonen und Neutronen (Hadronen). Materie und Antimaterie vernichten sich fast vollständig zu Strahlung. Übrig bleibt ein winziger Überschuss – etwa ein Teilchen pro einer Milliarde Paare. Aus diesem Rest besteht alle Materie, die es heute gibt, auch wir.',mod:MOD_Q},
+ {id:'lepton',n:'Leptonen-Ära',k:'Leptonen',a:1,b:10,anim:'lepton',p:{},
+  txt:'Jetzt bestimmen Leptonen das Geschehen: Elektronen, Positronen und Neutrinos. Nach etwa einer Sekunde koppeln die Neutrinos ab und fliegen seitdem ungehindert durchs All. Danach vernichten sich Elektronen und Positronen zu Strahlung; ein kleiner Überschuss an Elektronen bleibt übrig.',
+  mod:'Modellvorstellung: Teilchen als Kugeln, Lichtteilchen als Striche.'},
+ {id:'photon',n:'Photonen-Ära',k:'Photonen',a:10,b:T_REK,anim:'fog',p:{rek:false},
+  txt:'Die meiste Energie steckt in Strahlung. Das Universum ist ein glühendes, undurchsichtiges Plasma aus Atomkernen, Elektronen und Licht: Licht wird ständig an freien Elektronen gestreut und kommt nicht weit – wie in dichtem Nebel. Nach etwa 50 000 Jahren überwiegt die Materie die Strahlung, durchsichtig wird es aber erst mit der Rekombination.'},
+ {id:'dunkel',n:'Dunkles Zeitalter',k:'Dunkel',a:T_REK,b:150*MYR,anim:'netz',
+  txt:'Die Hintergrundstrahlung kühlt ab und verschiebt sich ins Infrarote – es wird dunkel, noch leuchtet kein Stern. Doch die Schwerkraft arbeitet: Dunkle Materie verklumpt zu einem Netz aus Knoten und Fäden, Wasserstoff und Helium sammeln sich darin. Radioteleskope suchen nach dem schwachen 21-cm-Signal dieses Wasserstoffs.'},
+ {id:'reion',n:'Reionisation',k:'Reion.',a:150*MYR,b:1*GYR,anim:'reion',
+  txt:'Die ersten Sterne und Galaxien senden energiereiches UV-Licht aus. Es ionisiert den neutralen Wasserstoff wieder – zuerst in Blasen um die Lichtquellen, die wachsen und schließlich zusammenwachsen wie Schaum. Bis etwa 1 Mrd. Jahre (z ≈ 6) ist das Gas zwischen den Galaxien wieder ionisiert.'},
+ {id:'galax',n:'Zeitalter der Galaxien',k:'Galaxien',a:1*GYR,b:T0,anim:'galax',p:{mode:'merge'},
+  txt:'Galaxien wachsen, verschmelzen und bilden Sterne. Schwere Elemente aus Sternen reichern das Gas an – die Bausteine für Planeten und Leben. Seit etwa 7–8 Mrd. Jahren nach dem Urknall wird die Ausdehnung durch die Dunkle Energie beschleunigt.'},
+];
+const EV=[
+ {id:'rekomb',n:'Rekombination',t:T_REK,anim:'fog',p:{rek:true},pr:1,
+  txt:'Bei etwa 3000 K fangen die Atomkerne die freien Elektronen ein – es entstehen neutrale Atome. Plötzlich kann das Licht ungehindert fliegen: Das Universum wird durchsichtig. Dieses Licht erreicht uns heute, um den Faktor 1100 gestreckt, als kosmische Mikrowellen-Hintergrundstrahlung mit 2,7 K – das älteste „Foto“ des Universums.'},
+ {id:'heute',n:'Heute',t:T0,anim:'expansion',pr:2,
+  txt:'13,8 Mrd. Jahre nach dem Urknall. Die Hintergrundstrahlung hat 2,7 K, die Ausdehnung beschleunigt sich. Der heute beobachtbare Bereich des Universums hat einen Radius von etwa 46 Mrd. Lichtjahren – mehr als 13,8 Mrd. Lichtjahre, weil sich der Raum ausgedehnt hat, während das Licht unterwegs war.'},
+ {id:'sonne',n:'Sonnensystem entsteht',k:'Sonnensystem',t:T0-4.567*GYR,anim:'sonne',pr:3,
+  txt:'Vor 4,57 Mrd. Jahren – etwa 9,2 Mrd. Jahre nach dem Urknall – kollabiert eine Gaswolke in der Milchstraße. Aus ihr entstehen die Sonne und eine Scheibe, in der sich die Planeten bilden. Viele Atome darin stammen aus früheren Sterngenerationen. Wie es mit der Erde weitergeht, zeigt die App Tiefenzeit.'},
+ {id:'nukleo',n:'Urknall-Nukleosynthese',k:'Nukleosynthese',t:600,a:180,b:1200,anim:'nukleo',pr:4,
+  txt:'Zwischen etwa 3 und 20 Minuten ist das ganze Universum ein Kernreaktor: Protonen und Neutronen verschmelzen zu Deuterium und weiter zu Helium-4. Weil auf etwa 7 Protonen nur 1 Neutron kommt, entstehen rund 75 % Wasserstoff und 25 % Helium (Massenanteil) sowie Spuren von Lithium. Diese Vorhersage passt hervorragend zu den Beobachtungen.'},
+ {id:'sterne',n:'Erste Sterne',t:150*MYR,a:100*MYR,b:250*MYR,anim:'sterne',pr:5,
+  txt:'In den dichtesten Knoten des Netzes stürzt Gas zusammen und zündet die ersten Sterne (Population III). Sie bestehen nur aus Wasserstoff und Helium, sind vermutlich riesig, heiß, blau und leben nur wenige Millionen Jahre. In ihren Explosionen entstehen die ersten schweren Elemente – die „kosmische Morgendämmerung“ beginnt.',
+  mod:'Solche Sterne wurden noch nicht direkt beobachtet.'},
+ {id:'jwst',n:'Fernste Galaxien (JWST)',k:'JWST-Galaxien',t:tOfZ(14.2),anim:'galax',p:{mode:'young'},pr:6,
+  txt:'Das James-Webb-Weltraumteleskop hat Galaxien gefunden, deren Licht bei z ≈ 14 ausgesandt wurde – weniger als 300 Mio. Jahre nach dem Urknall. Ihr Licht war ursprünglich ultraviolett und kommt heute als Infrarot bei uns an. Dass es so früh schon so helle Galaxien gab, hat viele Forscher überrascht.'},
+ {id:'beschl',n:'Expansion beschleunigt',k:'Beschleunigung',t:tAcc,anim:'expansion',pr:7,
+  txt:'Bis hierhin bremst die Schwerkraft der Materie die Ausdehnung. Weil die Materie immer dünner wird, die Dunkle Energie aber nicht, kippt das Verhältnis: Ab z ≈ 0,6 beschleunigt sich die Expansion. Entdeckt wurde das 1998 an fernen Supernovae (Nobelpreis 2011).'},
+ {id:'noon',n:'Cosmic Noon',t:tOfZ(2),a:tOfZ(3),b:tOfZ(1.5),anim:'galax',p:{mode:'noon'},pr:8,
+  txt:'Um z ≈ 2, etwa 3 Mrd. Jahre nach dem Urknall, entstehen so viele Sterne wie nie davor und danach – rund zehnmal mehr als heute. Auch die Schwarzen Löcher in den Galaxienzentren wachsen am schnellsten (Quasare). Seitdem nimmt die Sternentstehung ab: Das Universum ist am „Nachmittag“.'},
+ {id:'gleich',n:'Materie überholt Strahlung',k:'Materie > Strahlung',t:tEq,anim:'dichten',p:{mark:'eq'},pr:9,
+  txt:'Die Energiedichte der Strahlung nimmt mit der Ausdehnung schneller ab (∝ a⁻⁴) als die der Materie (∝ a⁻³), weil Licht zusätzlich gestreckt wird. Nach etwa 50 000 Jahren (z ≈ 3400) überwiegt die Materie. Ab jetzt können die Dichteschwankungen der Dunklen Materie wachsen.'},
+ {id:'mw',n:'Milchstraße bildet ihre Scheibe',k:'Milchstraße',t:4.8*GYR,anim:'galax',p:{mode:'mw'},pr:10,
+  txt:'Unsere Milchstraße wuchs über Milliarden Jahre durch Verschmelzungen mit kleineren Galaxien. Ihre ältesten Sterne sind über 13 Mrd. Jahre alt; die flache Scheibe, in der später die Sonne entsteht, bildete sich vor etwa 8–10 Mrd. Jahren.'},
+ {id:'lam',n:'Dunkle Energie dominiert',k:'Dunkle Energie',t:tLam,anim:'dichten',p:{mark:'lam'},pr:11,
+  txt:'Ab z ≈ 0,3 übersteigt die Energiedichte der Dunklen Energie die der gesamten Materie. Heute macht sie etwa 69 % aus, Dunkle Materie rund 26 % und die normale Materie, aus der Sterne, Planeten und wir bestehen, nur etwa 5 %.'},
+ {id:'ew',n:'Elektroschwache Trennung',k:'Elektroschwach',t:1e-12,anim:'kraefte',p:{f:[2]},pr:12,
+  txt:'Bei etwa 10⁻¹² s und 10¹⁵ K trennen sich elektromagnetische und schwache Kraft. Die Elementarteilchen erhalten über das Higgs-Feld ihre Masse. Diese Energien erreicht man im Teilchenbeschleuniger LHC am CERN – ab hier ist die Physik experimentell überprüft.'},
+ {id:'nu',n:'Neutrino-Entkopplung',k:'Neutrinos',t:1,anim:'lepton',p:{nu:true},pr:13,
+  txt:'Nach etwa einer Sekunde ist das Universum so dünn und kühl (ca. 10¹⁰ K), dass Neutrinos kaum noch mit anderer Materie wechselwirken. Sie fliegen seither frei – als kosmischer Neutrinohintergrund mit heute etwa 1,9 K. Nachgewiesen ist er bisher nur indirekt.'},
+];
+
+const ALL=[...EP,...EV];
+const MARK=[[1,'1 s'],[180,'3 min'],[YR,'1 Jahr'],[1e3*YR,'1000 Jahre'],[1e6*YR,'1 Mio. Jahre'],[1e9*YR,'1 Mrd. Jahre']];
+const FILM=['planck','gut','inflation','quark','ew','hadron','lepton','nu','photon','nukleo','gleich','rekomb','dunkel','sterne','reion','jwst','galax','noon','mw','beschl','lam','sonne','heute'].map(id=>ALL.find(x=>x.id===id));
+const SCENE=11;
+
+// ---------- Zustand ----------
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,mode='lin';
+const ULO=-44.5,UHI=Math.log10(T0);
+const L={t0:0,t1:T0};
+const G={u0:ULO,u1:UHI};
+let hits=[],dirty=true,geo={},film=null;
+
+function xOf(t){if(mode==='lin')return (t-L.t0)/(L.t1-L.t0)*W;const u=t<=0?ULO-1:Math.log10(t);return (u-G.u0)/(G.u1-G.u0)*W;}
+function tOfX(x){if(mode==='lin')return L.t0+x/W*(L.t1-L.t0);return Math.pow(10,G.u0+x/W*(G.u1-G.u0));}
+// Anfang (Urknall) links und heute rechts sind fest: man kann nicht darüber hinaus schieben
+function clampView(){
+  if(mode==='lin'){let s=L.t1-L.t0;const c=(L.t0+L.t1)/2;const mn=Math.max(1e-44,Math.abs(c)*2e-10);
+    if(s<mn){L.t0=c-mn/2;L.t1=c+mn/2;s=mn}if(s>T0){L.t0=0;L.t1=T0;s=T0}
+    if(L.t0<0){L.t1-=L.t0;L.t0=0}if(L.t1>T0){L.t0-=L.t1-T0;L.t1=T0}if(L.t0<0)L.t0=0;}
+  else{let s=G.u1-G.u0;const c=(G.u0+G.u1)/2;if(s<0.04){G.u0=c-0.02;G.u1=c+0.02;s=0.04}if(s>UHI-ULO){G.u0=ULO;G.u1=UHI;s=UHI-ULO}
+    if(G.u0<ULO){G.u1+=ULO-G.u0;G.u0=ULO}if(G.u1>UHI){G.u0-=G.u1-UHI;G.u1=UHI}}
+  dirty=true;}
+function zoomAt(x,f){if(mode==='lin'){const tc=tOfX(x),s=(L.t1-L.t0)/f;L.t0=tc-x/W*s;L.t1=L.t0+s}
+  else{const uc=G.u0+x/W*(G.u1-G.u0),s=(G.u1-G.u0)/f;G.u0=uc-x/W*s;G.u1=G.u0+s}clampView();}
+function panBy(dx){if(mode==='lin'){const d=dx/W*(L.t1-L.t0);L.t0-=d;L.t1-=d}else{const d=dx/W*(G.u1-G.u0);G.u0-=d;G.u1-=d}clampView();}
+function setMode(m){if(m===mode)return;const tc=tOfX(W/2);
+  if(m==='log'){if(L.t1-L.t0>T0*0.9){G.u0=ULO;G.u1=UHI}else{const uc=Math.log10(Math.max(tc,1e-44));const s=Math.max(3,Math.min(40,Math.log10((L.t1-L.t0)/Math.max(L.t0,1e-44))+2));G.u0=uc-s/2;G.u1=uc+s/2}}
+  else{if(G.u1-G.u0>30){L.t0=0;L.t1=T0}else{const s=Math.max(Math.pow(10,G.u1)-Math.pow(10,G.u0),1e-44);L.t0=tc-s/2;L.t1=tc+s/2}}
+  mode=m;document.getElementById('bLin').classList.toggle('on',m==='lin');document.getElementById('bLog').classList.toggle('on',m==='log');clampView();}
+
+// ---------- Zeichnen ----------
+function resize(){dpr=Math.min(window.devicePixelRatio||1,3);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);dirty=true;}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+const FR='#D9CCFF',TX='#EDE6FF',AX='#A396C4',BG='#170A2A',RED='#E5484D';
+
+function niceStep(raw){const e=Math.floor(Math.log10(raw)),b=Math.pow(10,e),m=raw/b;return (m<=1?1:m<=2?2:m<=5?5:10)*b;}
+function linTicks(){
+  const s=L.t1-L.t0,out=[];let unit=1,un='s';
+  if(s>=3*YR){unit=YR;un='y'}else if(s>=3*86400){unit=86400;un='d'}else if(s>=3*3600){unit=3600;un='h'}else if(s>=180){unit=60;un='min'}
+  const step=niceStep(s/unit/Math.max(2,W/110));
+  const vmax=Math.max(Math.abs(L.t0),Math.abs(L.t1))/unit;
+  let v=Math.ceil(Math.max(L.t0,0)/unit/step)*step;
+  for(let i=0;i<60&&v*unit<=Math.min(L.t1,T0*1.0001);i++,v+=step){
+    const t=v*unit;let lab;
+    if(Math.abs(v)<step*1e-6)lab='Urknall';
+    else if(un==='y'){const S=vmax>=1e9?1e9:vmax>=1e6?1e6:1;const d=Math.max(0,Math.min(6,Math.ceil(-Math.log10(step/S)-1e-9)));lab=de(v/S,d)+(S===1e9?' Mrd. J.':S===1e6?' Mio. J.':' J.')}
+    else if(un==='s'){if(step<1e-3||v<1e-3){const d=Math.max(0,Math.min(9,Math.ceil(Math.log10(v/step)-1e-9)));lab=sci(v,d)+' s'}else{const d=Math.max(0,Math.ceil(-Math.log10(step)-1e-9));lab=de(v,d)+' s'}}
+    else{const d=Math.max(0,Math.ceil(-Math.log10(step)-1e-9));lab=de(v,d)+(un==='d'?' Tage':' '+un)}
+    out.push({t,lab,pr:0});
+  }
+  return out;}
+function logTicks(){
+  const span=G.u1-G.u0,ppd=W/span,c=[];
+  const ms=ppd>=420?[1,2,3,4,5,6,7,8,9]:ppd>=170?[1,2,5]:[1];
+  let k=1;if(ppd<40)k=ppd<4?10:ppd<9?5:ppd<20?2:1;
+  for(let n=Math.floor(G.u0)-1;n<=Math.ceil(G.u1);n++){
+    if(n>=0)break;
+    for(const m of ms){if(m===1&&n%k!==0)continue;const t=m*Math.pow(10,n);c.push({t,lab:(m===1?'':m+' · ')+'10'+sup(n)+' s',pr:m===1?(n%10===0?0:1):3})}}
+  const mid=[[10,'10 s'],[60,'1 min'],[600,'10 min'],[3600,'1 h'],[86400,'1 Tag'],[30*86400,'1 Monat']];
+  mid.forEach(([t,l],i)=>c.push({t,lab:l,pr:i%2?2:1}));
+  for(let n=1;n<=10;n++){for(const m of ms){if(m===1&&n%Math.min(k,3)!==0&&n%3!==0)continue;const y=m*Math.pow(10,n);if(y*YR>T0*1.01)continue;
+    let lab;if(y<1e4)lab=de(y)+' Jahre';else lab=fmtYears(y,0);c.push({t:y*YR,lab,pr:m===1?(n%3===0?2:1):3})}}
+  c.push({t:T0,lab:'13,8 Mrd. J.',pr:0});
+  return c;}
+function placeTicks(c,avoid){
+  ctx.font='12px system-ui,sans-serif';
+  const vis=c.map(o=>({...o,x:xOf(o.t)})).filter(o=>o.x>=-2&&o.x<=W+2);
+  vis.sort((a,b)=>a.pr-b.pr);const acc=[];
+  for(const o of vis){const w=ctx.measureText(o.lab).width;if(acc.every(p=>Math.abs(p.x-o.x)>(w+p.w)/2+12))acc.push({...o,w})}
+  return acc;}
+function zTicks(){
+  const c=[0];for(let k=-2;k<=33;k++)for(const m of [1,2,5])c.push(m*Math.pow(10,k));c.push(1100);
+  const vis=[];for(const z of c){const t=tOfZ(z);if(!(t>=T_INFL)||t>T0*1.0001)continue;const x=xOf(t);if(x<-2||x>W+2)continue;
+    const e=z===0?0:Math.log10(z);let pr=z===0||z===1100?0:(Math.abs(e-Math.round(e))<1e-9?(Math.round(e)%3===0?1:2):(String(z).startsWith('5')?3:4));
+    vis.push({z,x,pr,lab:z===0?'0':z===1100?'1100':(z>=1e5?sci(z,0):de(z,2))});}
+  vis.sort((a,b)=>a.pr-b.pr);ctx.font='11.5px system-ui,sans-serif';const acc=[];
+  for(const o of vis){const w=ctx.measureText(o.lab).width;if(acc.every(p=>Math.abs(p.x-o.x)>(w+p.w)/2+14))acc.push({...o,w})}
+  return acc;}
+
+function draw(){
+  dirty=false;hits=[];
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const hb=document.querySelector('header').getBoundingClientRect().bottom;
+  const ro=document.getElementById('readout').getBoundingClientRect();
+  const zy=ro.top-26,barBot=zy-46;
+  const barH=Math.round(clamp(H*0.055,26,44)),barTop=barBot-barH,stripH=26,stripTop=barTop-stripH;
+  const pinGap=29,pinBase=stripTop-16-24;
+  layoutStage(hb+8,Math.max(120,pinBase-2*pinGap-12-(hb+8)));
+  geo={barTop,barBot,stripTop};
+  const xa=Math.max(0,xOf(0)),xb=Math.min(W,xOf(T0));
+  // Farbleiste
+  for(let x=Math.floor(xa);x<Math.ceil(xb);x++){const t=tOfX(x+0.5);ctx.fillStyle=colorAt(t);ctx.fillRect(x,barTop,1.02,barH)}
+  if(xb>xa){ctx.save();ctx.strokeStyle=FR;ctx.lineWidth=1;ctx.shadowColor=FR;ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(xa,barTop-0.5);ctx.lineTo(xb,barTop-0.5);ctx.moveTo(xa,barBot+0.5);ctx.lineTo(xb,barBot+0.5);ctx.stroke();ctx.restore();}
+  // Epochenstreifen
+  ctx.font='13px system-ui,sans-serif';ctx.textBaseline='middle';ctx.textAlign='center';
+  EP.forEach((e,i)=>{let x0=Math.max(xOf(e.a),xa),x1=Math.min(xOf(e.b),xb);if(x1<0||x0>W||x1-x0<0.5)return;
+    const on=stage.item===e;ctx.fillStyle=on?'rgba(217,204,255,.42)':(i%2?'rgba(217,204,255,.16)':'rgba(217,204,255,.08)');ctx.fillRect(x0,stripTop,x1-x0,stripH);
+    ctx.strokeStyle='rgba(217,204,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(x0)+0.5,stripTop);ctx.lineTo(Math.round(x0)+0.5,barBot);ctx.stroke();
+    const vx0=Math.max(x0,0),vx1=Math.min(x1,W),cx=(vx0+vx1)/2;
+    let lab=null;if(ctx.measureText(e.n).width+12<vx1-vx0)lab=e.n;else if(ctx.measureText(e.k).width+8<vx1-vx0)lab=e.k;
+    if(lab){ctx.fillStyle=on?BG:TX;ctx.fillText(lab,cx,stripTop+stripH/2+0.5)}
+    if(x1-x0>=3)hits.push({x:x0,y:stripTop,w:x1-x0,h:stripH+barH,item:e});});
+  // rote Marken
+  const ml=[];ctx.strokeStyle=RED;ctx.lineWidth=1.6;
+  MARK.forEach(([t,l])=>{const x=xOf(t);if(x<-1||x>W+1)return;const X=Math.round(x)+0.5;ctx.beginPath();ctx.moveTo(X,stripTop);ctx.lineTo(X,barBot+7);ctx.stroke();ml.push({x,l})});
+  ctx.font='11px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';let lastR=-1e9;
+  const py=barTop+Math.max(3,(barH-16)/2);
+  ml.forEach(o=>{const w=ctx.measureText(o.l).width+10;let px=o.x+3;if(px+w>W-2)px=o.x-3-w;if(px<lastR+4)return;
+    rr(ctx,px,py,w,16,4);ctx.fillStyle='rgba(150,25,40,.92)';ctx.fill();ctx.fillStyle='#FFE6E6';ctx.fillText(o.l,px+5,py+8.5);lastR=px+w;});
+  // Schilder (Ereignisse)
+  ctx.font='12.5px system-ui,sans-serif';ctx.textBaseline='middle';
+  const rows=[[],[],[]];
+  [...EV].sort((a,b)=>a.pr-b.pr).forEach(ev=>{
+    const x=xOf(ev.t);if(x<-30||x>W+30)return;
+    const lab=ev.k&&W<700?ev.k:ev.n;const w=ctx.measureText(lab).width+20,h=24;
+    let px=Math.min(Math.max(x-w/2,4),W-w-4);
+    for(let r=0;r<3;r++){if(rows[r].every(o=>px+w+6<o.x||px>o.x+o.w+6)){
+      const y=pinBase-r*pinGap;rows[r].push({x:px,w});
+      const on=stage.item===ev;
+      if(ev.a!==undefined){const s0=Math.max(xOf(ev.a),0),s1=Math.min(xOf(ev.b),W);if(s1-s0>4){ctx.strokeStyle='rgba(217,204,255,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s0,stripTop-5);ctx.lineTo(s1,stripTop-5);ctx.stroke()}}
+      ctx.strokeStyle='rgba(217,204,255,.55)';ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,barTop);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=FR;ctx.beginPath();ctx.arc(x,stripTop-1,2.4,0,TAU);ctx.fill();
+      ctx.save();ctx.shadowColor=FR;ctx.shadowBlur=on?10:5;rr(ctx,px,y,w,h,7);ctx.fillStyle=on?FR:'rgba(23,10,42,.92)';ctx.fill();ctx.strokeStyle=FR;ctx.lineWidth=1;ctx.stroke();ctx.restore();
+      ctx.fillStyle=on?BG:TX;ctx.textAlign='center';ctx.fillText(lab,px+w/2,y+h/2+0.5);
+      hits.push({x:px,y,w,h,item:ev,pin:true});return;}}});
+  // Zeitachse
+  const ticks=placeTicks(mode==='lin'?linTicks():logTicks());
+  ctx.font='12px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  ticks.forEach(o=>{ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(o.x)+0.5,barBot+2);ctx.lineTo(Math.round(o.x)+0.5,barBot+8);ctx.stroke();
+    ctx.fillStyle=TX;const lx=Math.min(Math.max(o.x,o.w/2+2),W-o.w/2-2);ctx.fillText(o.lab,lx,barBot+11);});
+  ctx.fillStyle=AX;ctx.font='11px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText('Zeit nach dem Urknall'+(mode==='log'?' (logarithmisch)':' (maßstabsgetreu)'),6,barBot+27);
+  const zl='Rotverschiebung z  ⓘ';ctx.textAlign='right';ctx.fillText(zl,W-6,barBot+27);const zw=ctx.measureText(zl).width;
+  hits.push({x:W-6-zw-6,y:barBot+22,w:zw+12,h:18,item:'z'});
+  // z-Skala
+  const xI=Math.max(xOf(T_INFL),xa),xR=Math.max(Math.min(xOf(tOfZ(1090)),xb),xI);
+  ctx.strokeStyle=AX;ctx.lineWidth=1;
+  ctx.setLineDash([1,4]);ctx.beginPath();ctx.moveTo(xI,zy);ctx.lineTo(xR,zy);ctx.stroke();
+  ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(xR,zy);ctx.lineTo(xb,zy);ctx.stroke();ctx.setLineDash([]);
+  const zt=zTicks();ctx.font='11.5px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  zt.forEach(o=>{ctx.strokeStyle=AX;ctx.beginPath();ctx.moveTo(o.x,zy-3);ctx.lineTo(o.x,zy+3);ctx.stroke();ctx.fillStyle=AX;const lx=Math.min(Math.max(o.x,o.w/2+2),W-o.w/2-2);ctx.fillText(o.lab,lx,zy+5)});
+  hits.push({x:0,y:zy-8,w:W,h:24,item:'z',weak:true});
+  // Bildmitte
+  const cx=Math.round(W/2)+0.5;ctx.strokeStyle='rgba(217,204,255,.7)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,stripTop-4);ctx.lineTo(cx,zy+3);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=FR;ctx.beginPath();ctx.moveTo(cx-5,barBot+1);ctx.lineTo(cx+5,barBot+1);ctx.lineTo(cx,barBot-6);ctx.fill();
+  // Bühne folgt der Bildmitte
+  let ci=null,bd=40;EV.forEach(ev=>{const d=Math.abs(xOf(ev.t)-W/2);if(d<bd){bd=d;ci=ev}});if(!ci)ci=epochAt(tOfX(W/2));
+  if(ci&&ci!==stage.last){stage.last=ci;if(!stage.pinned&&!film)setStage(ci)}
+  updateReadout();
+}
+function epochAt(t){for(const e of EP)if(t>=e.a&&t<e.b)return e;return t>=T0*0.999?EP[EP.length-1]:null}
+function scaleTxt(a){if(a>=0.1)return de(a*100,0)+' % von heute';if(a>=0.01)return de(a*100,1)+' % von heute';const f=1/a;return '1/'+(f<1e5?de(Math.round(f)):sci(f,1))+' von heute';}
+function updateReadout(){
+  const t=tOfX(W/2),el=document.getElementById('readout');
+  const e=epochAt(t),zi=zInfo(t);
+  let l2;if(zi.z===null)l2='z: nicht definiert';else l2='z ≈ '+fmtZ(zi.z)+' · T ≈ '+fmtK(TCMB*(1+zi.z))+' · Abstände: '+scaleTxt(1/(1+zi.z));
+  const h='Bildmitte: <b>'+fmtTime(t)+'</b> nach dem Urknall'+(e?' · <span class="m">'+e.n+'</span>':'')+'<br><span class="m">'+l2+'</span>';
+  if(el.innerHTML!==h)el.innerHTML=h;
+}
+
+// ---------- Bühne (Animation + Erklärung) ----------
+function Runner(c){this.c=c;this.a=null;this.run=true;this.ctx=c.getContext('2d');}
+Runner.prototype.start=function(name,p){const w=this.c.clientWidth,h=this.c.clientHeight;this.a=null;if(!w||!h)return;
+  this.c.width=Math.round(w*dpr);this.c.height=Math.round(h*dpr);const k=clamp(Math.min(w/600,h/280),1,2.4);
+  this.a={name,p,k,w:w/k,h:h/k,obj:ANIM[name](w/k,h/k,p),t:0};this.run=true;};
+Runner.prototype.restart=function(){if(this.a)this.start(this.a.name,this.a.p)};
+Runner.prototype.step=function(dt){const a=this.a;if(!a||!this.run)return;a.t+=dt;if(a.obj.period&&a.t>a.obj.period){a.obj=ANIM[a.name](a.w,a.h,a.p);a.t=0}
+  this.ctx.setTransform(dpr*a.k,0,0,dpr*a.k,0,0);a.obj.draw(this.ctx,a.w,a.h,a.t,dt)};
+const stageEl=document.getElementById('stage');
+const stage={item:null,pinned:false,split:false,last:null,r:new Runner(document.getElementById('scv')),key:''};
+let cardR=null;
+function layoutStage(top,h){const k=Math.round(top)+'|'+Math.round(h)+'|'+W;if(k===stage.key)return;stage.key=k;stageEl.style.top=Math.round(top)+'px';stageEl.style.height=Math.round(h)+'px';stage.r.restart();}
+function shortTime(it){return EP.includes(it)?(it.a===0?'Urknall':fmtTime(it.a))+' – '+fmtTime(it.b):fmtTime(it.t)}
+function setStage(it){if(!it)return;stage.item=it;stage.r.start(it.anim,it.p||{});
+  document.getElementById('sttl').innerHTML=it.n+' <span>· '+shortTime(it)+'</span>';fillText();dirty=true;}
+function fillText(){const it=stage.item;if(!it)return;const x=document.getElementById('stx');
+  x.innerHTML='<h2>'+it.n+'</h2><div class="meta">'+metaFor(it)+'</div><p>'+it.txt+'</p>'+(it.mod?'<div class="mod">'+it.mod+'</div>':'')+
+  '<div class="ctl"><button class="btn" id="sF">Hierher zoomen</button><button class="btn" id="sC">Erklärung schließen</button></div>';x.scrollTop=0;
+  document.getElementById('sF').onclick=()=>flyTo(it);document.getElementById('sC').onclick=()=>setSplit(false);}
+function setSplit(on){stage.split=on;stageEl.classList.toggle('split',on);if(!on)stage.pinned=!!film;stage.r.restart();dirty=true;}
+document.getElementById('sa').addEventListener('click',e=>{if(e.target.closest('#film'))return;hideHint();setSplit(!stage.split)});
+function selectItem(it){if(stage.item===it&&stage.split){setSplit(false);return}
+  if(film)filmPause(true);setStage(it);stage.pinned=true;if(!stage.split)setSplit(true);}
+
+// ---------- Film ----------
+function filmStart(){setMode('log');film={i:0,t:0,paused:false};filmGo(0);}
+function filmGo(i){if(!film)return;if(i>=FILM.length){filmStop();return}film.i=Math.max(0,i);film.t=0;const it=FILM[film.i];setStage(it);stage.pinned=true;flyTo(it,2.4);filmUI();}
+function filmPause(p){if(!film)return;film.paused=p;stage.r.run=!p;filmUI();}
+function filmStop(){film=null;stage.pinned=stage.split;stage.r.run=true;filmUI();}
+function filmUI(){if(film)hideHint();const f=document.getElementById('film'),b=document.getElementById('bFilm');f.style.display=film?'flex':'none';b.classList.toggle('on',!!film);b.textContent=film?'Film ■':'Film ▶';
+  if(film){document.getElementById('fPlay').textContent=film.paused?'▶':'⏸';document.getElementById('fCnt').textContent=(film.i+1)+' / '+FILM.length;}}
+document.getElementById('bFilm').onclick=()=>film?filmStop():filmStart();
+document.getElementById('fPrev').onclick=()=>{filmGo(film.i-1);filmPause(false)};
+document.getElementById('fNext').onclick=()=>{filmGo(film.i+1);if(film)filmPause(false)};
+document.getElementById('fPlay').onclick=()=>filmPause(!film.paused);
+document.getElementById('fStop').onclick=filmStop;
+
+// ---------- Flug zu einer Epoche ----------
+let fly=null;
+function flyTo(item,dur=0.9){
+  const a=item.a!==undefined?item.a:item.t,b=item.b!==undefined?item.b:item.t;const point=item.a===undefined;
+  if(mode==='lin'){let c,s;if(point){c=item.t;s=Math.max(item.t*0.7,1e-43);if(item.id==='heute'){s=3*GYR;c=T0-1.5*GYR}}else{c=(a+b)/2;s=(b-a)*1.35;if(a===0){c=b*0.5;s=b*1.4}}
+    fly={m:'lin',c0:(L.t0+L.t1)/2,s0:L.t1-L.t0,c1:c,s1:s,t:0,dur};}
+  else{let u0,u1;if(point){const u=Math.log10(Math.max(item.t,1e-44));u0=u-1.3;u1=u+1.3}else{u0=Math.log10(Math.max(a,b*1e-4,1e-46));u1=Math.log10(b);const m=(u1-u0)*0.15+0.25;u0-=m;u1+=m}
+    fly={m:'log',a0:G.u0,a1:G.u1,b0:u0,b1:u1,t:0,dur};}
+}
+function stepFly(dt){fly.t+=dt/fly.dur;const e=Math.min(1,fly.t),k=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;
+  if(fly.m==='lin'){const s=Math.exp(Math.log(fly.s0)+(Math.log(fly.s1)-Math.log(fly.s0))*k);let c;
+    if(Math.abs(fly.s0-fly.s1)/fly.s0>0.05)c=fly.c1+(fly.c0-fly.c1)*((s-fly.s1)/(fly.s0-fly.s1));else c=fly.c0+(fly.c1-fly.c0)*k;
+    L.t0=c-s/2;L.t1=c+s/2;}
+  else{G.u0=fly.a0+(fly.b0-fly.a0)*k;G.u1=fly.a1+(fly.b1-fly.a1)*k;}
+  clampView();if(e>=1)fly=null;}
+function resetView(){if(mode==='lin')fly={m:'lin',c0:(L.t0+L.t1)/2,s0:L.t1-L.t0,c1:T0/2,s1:T0,t:0,dur:0.9};else fly={m:'log',a0:G.u0,a1:G.u1,b0:ULO,b1:UHI,t:0,dur:0.9};}
+let lastF=0;
+function frame(ts){const dt=Math.min(0.05,lastF?(ts-lastF)/1000:0.016);lastF=ts;
+  if(fly)stepFly(dt);
+  if(film&&!film.paused){film.t+=dt;if(film.t>SCENE)filmGo(film.i+1)}
+  if(dirty)draw();stage.r.step(dt);if(cardR)cardR.step(dt);requestAnimationFrame(frame)}
+
+// ---------- Eingabe ----------
+const ptrs=new Map();let tap=null,lastPinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)tap={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};else{tap=null;lastPinch=null}hideHint();});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),nx=e.clientX,ny=e.clientY;
+  if(ptrs.size===1){if(tap&&!tap.moved&&Math.hypot(nx-tap.x,ny-tap.y)>8){tap.moved=true;fly=null;if(film)filmPause(true)}if(tap&&tap.moved)panBy(nx-p.x);p.x=nx;p.y=ny;}
+  else{fly=null;if(film&&!film.paused)filmPause(true);p.x=nx;p.y=ny;const [a,b]=[...ptrs.values()];const d=Math.max(20,Math.abs(a.x-b.x)+Math.abs(a.y-b.y)*0.3),mx=(a.x+b.x)/2;
+    if(lastPinch){zoomAt(mx,d/lastPinch.d);panBy(mx-lastPinch.mx)}lastPinch={d,mx};}});
+function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);lastPinch=null;
+  if(tap&&!tap.moved&&ptrs.size===0&&performance.now()-tap.t<500)handleTap(tap.x,tap.y);if(ptrs.size===0)tap=null;}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',e=>{e.preventDefault();fly=null;if(film&&!film.paused)filmPause(true);hideHint();
+  if(e.ctrlKey)zoomAt(e.clientX,Math.exp(-e.deltaY*0.012));
+  else if(Math.abs(e.deltaX)>Math.abs(e.deltaY))panBy(-e.deltaX);
+  else zoomAt(e.clientX,Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)));},{passive:false});
+function handleTap(x,y){
+  let hit=null;for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){if(h.weak&&hit)continue;hit=h;if(!h.weak)break}}
+  if(!hit)return;
+  if(hit.item==='z'){openZ();return}
+  selectItem(hit.item);}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block')closeCard();else setSplit(false)}if(card.style.display==='block')return;
+  if(e.key==='+'||e.key==='=')zoomAt(W/2,1.5);if(e.key==='-')zoomAt(W/2,1/1.5);if(e.key==='ArrowLeft')panBy(W*0.15);if(e.key==='ArrowRight')panBy(-W*0.15);
+  if(e.key===' '&&film){e.preventDefault();filmPause(!film.paused)}});
+document.getElementById('bLin').onclick=()=>setMode('lin');
+document.getElementById('bLog').onclick=()=>setMode('log');
+document.getElementById('bAll').onclick=resetView;
+document.getElementById('bZ').onclick=openZ;
+document.getElementById('bHelp').onclick=openHelp;
+document.getElementById('zIn').onclick=()=>{fly=null;zoomAt(W/2,2)};
+document.getElementById('zOut').onclick=()=>{fly=null;zoomAt(W/2,0.5)};
+document.getElementById('readout').onclick=openZ;
+document.getElementById('veil').onclick=closeCard;
+setTimeout(hideHint,10000);function hideHint(){const h=document.getElementById('shint');h.style.opacity=0;setTimeout(()=>h.style.display='none',1000)}
+window.addEventListener('resize',resize);
+
+// ---------- Karten (z und Hilfe) ----------
+const card=document.getElementById('card'),veil=document.getElementById('veil');
+function showCard(html){card.innerHTML='<button class="btn x" id="cx" aria-label="Schließen">✕</button>'+html;card.style.display='block';veil.style.display='block';card.scrollTop=0;
+  document.getElementById('cx').onclick=closeCard;}
+function closeCard(){card.style.display='none';veil.style.display='none';cardR=null;dirty=true;}
+function metaFor(it){
+  let s='';
+  if(EP.includes(it)){s+='<b>'+(it.a===0?'Urknall':fmtTime(it.a))+' bis '+fmtTime(it.b)+'</b> nach dem Urknall';
+    const z1=zInfo(Math.max(it.a,1e-50)),z2=zInfo(it.b);s+='<br>z: '+(z2.z===null?'nicht definiert':(z1.z===null?'nicht definiert':fmtZ(z1.z))+' bis '+fmtZ(z2.z));
+    const zz=z2.z;if(zz!==null)s+=' · Temperatur am Ende: '+fmtK(TCMB*(1+zz));}
+  else{s+='<b>'+fmtTime(it.t)+'</b> nach dem Urknall';if(it.a!==undefined)s+=' (etwa '+fmtTime(it.a)+' bis '+fmtTime(it.b)+')';
+    const zi=zInfo(it.t);s+='<br>z ≈ '+zi.txt;if(zi.z!==null)s+=' · Temperatur ≈ '+fmtK(TCMB*(1+zi.z));
+    if(it.id!=='heute'&&it.t>1e-30)s+=' · vor '+fmtTime(T0-it.t).replace(' Jahre',' Jahren');}
+  return s;}
+function openHelp(){
+  showCard('<h2>Kosmologie – Bedienung</h2><p>Die Leiste unten zeigt die 13,8 Milliarden Jahre seit dem Urknall – links der Urknall, rechts heute. Ihre Farben folgen der Temperatur des Universums: weißglühend am Anfang, dann gelb, orange und bordeauxrot, dunkel im Dunklen Zeitalter und schließlich blau-violett im Licht der Sterne. Rote Linien markieren 1 s, 3 min, 1 Jahr, 1000 Jahre, 1 Mio. und 1 Mrd. Jahre.</p>'+
+  '<p><b>Zoomen:</b> zwei Finger, Mausrad oder + / −. <b>Verschieben:</b> ziehen.</p>'+
+  '<p><b>Bühne:</b> Oben läuft die Animation zur Epoche in der Bildmitte. Antippen der Bühne blendet rechts die Erklärung ein und wieder aus. Ein Schild oder eine Epoche antippen zeigt genau diese.</p>'+
+  '<p><b>Film ▶</b> spielt alle Epochen nacheinander ab und fliegt dabei an der Zeitleiste entlang (logarithmische Ansicht). Mit ⏮ ⏸ ⏭ steuern, ■ beendet. Wer selbst zoomt, pausiert den Film.</p>'+
+  '<p><b>Linear</b> ist maßstabsgetreu: Die ersten 380 000 Jahre sind dann nicht einmal ein Pixel breit. <b>Logarithmisch</b> gibt jeder Zehnerpotenz gleich viel Platz.</p>'+
+  '<p>Unter der Zeitachse läuft die <b>Rotverschiebung z</b> mit. Die Anzeige ganz unten gilt für die Bildmitte. Zeit und z werden mit dem kosmologischen Standardmodell ΛCDM berechnet.</p>');}
+function fmtLen(nm){if(nm<1000)return de(nm,0)+' nm';if(nm<1e6)return de(nm/1000,nm<1e4?2:1)+' µm';if(nm<1e9)return de(nm/1e6,2)+' mm';return de(nm/1e9,2)+' m';}
+function bandOf(nm){return nm<380?'Ultraviolett':nm<=780?'sichtbares Licht':nm<1e6?'Infrarot':'Mikrowellen'}
+function openZ(){
+  showCard('<h2>Rotverschiebung z</h2><div class="meta">Licht von fernen Galaxien kommt mit längerer Wellenlänge bei uns an, als es ausgesandt wurde.</div>'+
+  '<canvas id="acv"></canvas>'+
+  '<input type="range" id="zs" min="0" max="1000" step="1" value="301">'+
+  '<div class="ctl"><button class="btn" data-z="1">z = 1</button><button class="btn" data-z="6">z = 6</button><button class="btn" data-z="14">z = 14 (JWST)</button><button class="btn" data-z="1100">z = 1100 (Hintergrundstrahlung)</button></div>'+
+  '<div class="zrow" id="zout"></div>'+
+  '<div class="formel">1 + z = λ<sub>beobachtet</sub> / λ<sub>ausgesandt</sub></div>'+
+  '<p><b>Beispiel:</b> ausgesandt 500 nm, empfangen 1000 nm → 1 + z = 2, also z = 1.</p>'+
+  '<p><b>Was z aussagt:</b> 1 + z ist der Faktor, um den sich der Raum gedehnt hat, während das Licht unterwegs war. Bei z = 1 waren alle Abstände halb so groß wie heute. Das ist keine Bewegung durch den Raum (kein Doppler-Effekt) – das Licht wird mit dem Raum gestreckt.</p>'+
+  '<p><b>Temperatur:</b> T = 2,725 K · (1 + z). Bei z = 1100 waren es also etwa 3000 K.</p>'+
+  '<p><b>Zeit:</b> Welcher Zeitpunkt zu einem z gehört, folgt aus dem kosmologischen Standardmodell ΛCDM (H₀ = 67,7 km/s/Mpc, 31 % Materie, 69 % Dunkle Energie). Die App rechnet das numerisch aus – deshalb ist die z-Skala nicht gleichmäßig.</p>'+
+  '<div class="mod">Vor z ≈ 1100 war das Universum undurchsichtig, von dort erreicht uns kein Licht. Davor ist z nur noch ein Maß für die Dehnung des Raums (fein gepunktete Skala). Vor dem Ende der Inflation ist z nicht definiert.</div>');
+  const zs=document.getElementById('zs'),P={z:1};
+  const setS=v=>{zs.value=v;upd()};
+  function upd(){const z=Math.pow(10,zs.value/1000*Math.log10(1201))-1;P.z=z;const t=tOfZ(z),lam=500*(1+z);
+    document.getElementById('zout').innerHTML='<span>z</span><span><b>'+fmtZ(z)+'</b> (1 + z = '+fmtZ(1+z)+')</span>'+
+    '<span>ausgesandt</span><span>500 nm (grünes Licht)</span><span>empfangen</span><span>'+fmtLen(lam)+' – '+bandOf(lam)+'</span>'+
+    '<span>Abstände damals</span><span>'+scaleTxt(1/(1+z))+'</span><span>Temperatur</span><span>'+fmtK(TCMB*(1+z))+'</span>'+
+    '<span>Zeitpunkt</span><span>'+fmtTime(t)+' nach dem Urknall</span><span>Licht unterwegs</span><span>'+(z<1e-6?'—':fmtTime(T0-t))+'</span>';}
+  zs.oninput=upd;card.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const z=+b.dataset.z;setS(Math.round(Math.log10(1+z)/Math.log10(1201)*1000))});
+  upd();cardR=new Runner(document.getElementById('acv'));cardR.start('zwelle',P);
+}
+
+// ---------- Animationen ----------
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function bg(c,w,h,col='#0E0619'){c.fillStyle=col;c.fillRect(0,0,w,h)}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function ring(c,x,y,r,col,lw=1.5){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke()}
+function glow(c,x,y,r,col,a=1){if(r<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.globalAlpha=1}
+function txt(c,s,x,y,col=TX,al='left',size=12.5){c.font=size+'px system-ui,sans-serif';c.fillStyle=col;c.textAlign=al;c.textBaseline='alphabetic';c.fillText(s,x,y)}
+function caption(c,w,h,s){c.font='13px system-ui,sans-serif';const tw=c.measureText(s).width;c.fillStyle='rgba(14,6,25,.75)';c.fillRect(6,h-26,Math.min(tw+14,w-12),21);txt(c,s,13,h-11,TX,'left',13)}
+function Flashes(){const L=[];return{add(x,y,R=22,col='rgba(255,246,216,1)'){L.push({x,y,R,col,l:0})},
+  draw(c,dt){for(let i=L.length-1;i>=0;i--){const f=L[i];f.l+=dt*2;if(f.l>=1){L.splice(i,1);continue}glow(c,f.x,f.y,f.R*(0.5+f.l),f.col,1-f.l);ring(c,f.x,f.y,f.R*f.l*1.4,'rgba(255,246,216,'+(0.7*(1-f.l)).toFixed(2)+')',1)}}}}
+function Photons(){const L=[];return{add(x,y,ang,sp=140){L.push({x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,l:0})},
+  draw(c,dt,w,h){c.strokeStyle='#FFF0C0';c.lineWidth=1.6;for(let i=L.length-1;i>=0;i--){const p=L[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l+=dt;if(p.x<-20||p.y<-20||p.x>w+20||p.y>h+20||p.l>4){L.splice(i,1);continue}
+    const n=Math.hypot(p.vx,p.vy),ux=p.vx/n,uy=p.vy/n;c.beginPath();for(let k=0;k<=8;k++){const s=k*1.5,o=Math.sin(k*1.6+p.l*30)*2;const X=p.x-ux*s-uy*o,Y=p.y-uy*s+ux*o;k?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()}}}}
+function walk(p,dt,w,h,acc=260,vmax=70,wrap=true){p.vx+=rnd(-acc,acc)*dt;p.vy+=rnd(-acc,acc)*dt;const v=Math.hypot(p.vx,p.vy);if(v>vmax){p.vx*=vmax/v;p.vy*=vmax/v}
+  p.x+=p.vx*dt;p.y+=p.vy*dt;if(wrap){if(p.x<0)p.x+=w;if(p.x>w)p.x-=w;if(p.y<0)p.y+=h;if(p.y>h)p.y-=h}}
+const QC=['#E8665A','#7FD08A','#6F8FD8'],AQC=['#6FD8D2','#C77FD0','#E8D86A'];
+function wlColor(nm){let r=0,g=0,b=0;if(nm>=380&&nm<440){r=-(nm-440)/60;b=1}else if(nm<490){g=(nm-440)/50;b=1}else if(nm<510){g=1;b=-(nm-510)/20}else if(nm<580){r=(nm-510)/70;g=1}else if(nm<645){r=1;g=-(nm-645)/65}else if(nm<=780){r=1}
+  let f=1;if(nm>700)f=0.3+0.7*(780-nm)/80;if(nm<420)f=0.3+0.7*(nm-380)/40;if(nm<380||nm>780)return nm>780?(nm>1e6?'#6A4A8A':'#8A2E3A'):'#9A7AE0';
+  return 'rgb('+Math.round(255*Math.pow(r*f,0.8))+','+Math.round(255*Math.pow(g*f,0.8))+','+Math.round(255*Math.pow(b*f,0.8))+')';}
+
+const ANIM={
+planck(w,h){const B=[];return{draw(c,W,H,t,dt){bg(c,W,H);
+  c.strokeStyle='rgba(217,204,255,.18)';c.lineWidth=1;
+  for(let i=0;i<=10;i++){c.beginPath();for(let x=0;x<=W;x+=6){const y=i*H/10+Math.sin(x*0.07+t*5+i*1.7)*4*Math.sin(t*3+x*0.02+i)+Math.sin(x*0.19-t*7)*2;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  for(let i=0;i<=14;i++){c.beginPath();for(let y=0;y<=H;y+=6){const x=i*W/14+Math.sin(y*0.08+t*6+i)*4*Math.sin(t*2.6+y*0.03)+Math.sin(y*0.21+t*8)*2;y?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  for(let k=0;k<4;k++)B.push({x:rnd(0,W),y:rnd(0,H),r:rnd(4,34),l:0,s:rnd(0.8,2.2)});
+  for(let i=B.length-1;i>=0;i--){const b=B[i];b.l+=dt*b.s;if(b.l>=1){B.splice(i,1);continue}glow(c,b.x,b.y,b.r,'rgba(240,235,255,.9)',Math.sin(Math.PI*b.l)*0.55)}
+  caption(c,W,H,'Quantenschaum – Raum und Zeit „brodeln“ (Symbolbild)');}}},
+kraefte(w,h,p){const F=p.f||[];const xs=[.15,.45,.75],tl=['10⁻⁴³ s','10⁻³⁶ s','10⁻¹² s'];
+  const yc=h*0.46,Y={g:h*0.14,s:h*0.34,ew:h*0.62,em:h*0.54,wk:h*0.74};
+  const tr=(x,x0,a,b)=>a+(b-a)*smooth((x-x0)/0.09);
+  const S=[{c:'#C9C2F0',n:'Gravitation',y:x=>x<xs[0]?yc:tr(x,xs[0],yc,Y.g)},
+    {c:'#FFB35C',n:'Starke Kraft',y:x=>x<xs[1]?yc:tr(x,xs[1],yc,Y.s)},
+    {c:'#6F8FD8',n:'Elektromagnetismus',y:x=>x<xs[1]?yc:x<xs[2]?tr(x,xs[1],yc,Y.ew):tr(x,xs[2],Y.ew,Y.em)},
+    {c:'#8FD6A8',n:'Schwache Kraft',y:x=>x<xs[1]?yc:x<xs[2]?tr(x,xs[1],yc,Y.ew):tr(x,xs[2],Y.ew,Y.wk)}];
+  return{period:11,draw(c,W,H,t){bg(c,W,H);const mx=14,uw=W-mx-140,X=f=>mx+f*uw,rev=Math.min(1,t/4.5);
+    xs.forEach((x,i)=>{const on=F.includes(i);if(on){const g=c.createLinearGradient(X(x)-30,0,X(x)+30,0);g.addColorStop(0,'rgba(217,204,255,0)');g.addColorStop(.5,'rgba(217,204,255,.22)');g.addColorStop(1,'rgba(217,204,255,0)');c.fillStyle=g;c.fillRect(X(x)-30,0,60,H-30)}
+      txt(c,tl[i],X(x),H-34,on?TX:AX,'center',on?13:11.5)});
+    S.forEach(s=>{c.strokeStyle=s.c;c.lineWidth=2.5;c.beginPath();for(let k=0;k<=120;k++){const f=k/120;if(f>rev)break;const y=s.y(f);k?c.lineTo(X(f),y):c.moveTo(X(f),y)}c.stroke()});
+    c.strokeStyle='#FFFFFF';c.lineWidth=3.5;c.beginPath();c.moveTo(X(0),yc);c.lineTo(X(Math.min(rev,xs[1])),yc);c.stroke();
+    if(rev>xs[1]){c.strokeStyle='#B8CCFF';c.lineWidth=3;c.beginPath();for(let k=0;k<=60;k++){const f=xs[1]+(Math.min(rev,xs[2])-xs[1])*k/60;const y=S[2].y(f);k?c.lineTo(X(f),y):c.moveTo(X(f),y)}c.stroke()}
+    S.forEach((s,i)=>{for(let k=0;k<6;k++){const f=((t*0.11+k/6+i*0.03)%1);if(f>rev)continue;dot(c,X(f),s.y(f),2.6,i&&f<xs[1]?'#FFFFFF':s.c)}
+      if(rev>=1)txt(c,s.n,X(1)+8,s.y(1)+4,s.c,'left',12.5)});
+    txt(c,'eine vereinte Kraft?',X(0),yc-12,AX,'left',11.5);
+    caption(c,W,H,F.includes(2)?'Elektromagnetische und schwache Kraft trennen sich':F.includes(0)?'Erst trennt sich die Gravitation, dann die starke Kraft':'Kräfte trennen sich beim Abkühlen');}}},
+inflation(w,h){const B=[];for(let i=0;i<70;i++)B.push({x:rnd(-.5,.5),y:rnd(-.5,.5),r:rnd(.05,.16),hi:Math.random()<0.5,a:rnd(.25,.6)});
+  return{period:9,draw(c,W,H,t){bg(c,W,H);const g=smooth((t-1.2)/2);const S=4*Math.exp(g*Math.log(Math.max(W,H)*1.5/4));
+    const cx=W/2,cy=(H-26)/2;
+    if(S<10){const q=0.6+0.4*Math.sin(t*9);glow(c,cx,cy,26,'rgba(255,255,255,.95)',0.7+0.3*q);dot(c,cx,cy,2.2,'#fff');
+      for(let k=0;k<6;k++){const a=t*3+k;glow(c,cx+Math.cos(a)*7*q,cy+Math.sin(a*1.3)*7*q,6,'rgba(217,204,255,1)',0.5)}}
+    else{c.save();c.beginPath();c.arc(cx,cy,S*0.62,0,TAU);c.clip();
+      const bgG=c.createRadialGradient(cx,cy,0,cx,cy,S*0.62);bgG.addColorStop(0,'#4A3088');bgG.addColorStop(1,'#2A1850');c.fillStyle=bgG;c.fillRect(cx-S,cy-S,2*S,2*S);
+      B.forEach(b=>{const x=cx+b.x*S,y=cy+b.y*S,r=b.r*S;if(x+r<0||x-r>W||y+r<0||y-r>H)return;glow(c,x,y,r,b.hi?'rgba(225,215,255,1)':'rgba(18,8,32,1)',b.a)});
+      c.strokeStyle='rgba(237,230,255,.22)';c.lineWidth=1;const N=10,cs=S/N;
+      for(let i=-N;i<=N;i++){const o=i*cs;if(Math.abs(o)>Math.max(W,H))continue;c.beginPath();c.moveTo(cx+o,cy-S);c.lineTo(cx+o,cy+S);c.moveTo(cx-S,cy+o);c.lineTo(cx+S,cy+o);c.stroke()}
+      c.restore();if(S*0.62<Math.max(W,H))ring(c,cx,cy,S*0.62,'rgba(217,204,255,.6)',1.2);}
+    const n=Math.round(g*26);c.fillStyle='rgba(14,6,25,.8)';c.fillRect(8,8,190,26);txt(c,'Ausdehnung: × 10'+sup(n),16,26,TX,'left',14);
+    caption(c,W,H,g<=0?'Winzige Quantenschwankungen in einem Raum kleiner als ein Proton':g<1?'Der Raum bläht sich exponentiell auf – das Gitter wird gestreckt':'Helle und dunkle Flecken → später Galaxienhaufen und Leerräume');}}},
+quark(w,h){const P=[];for(let i=0;i<64;i++)P.push({x:rnd(0,w),y:rnd(0,h-28),vx:rnd(-60,60),vy:rnd(-60,60),c:i%3,a:i%2===1});const FL=Flashes();let nx=0.4;
+  return{draw(c,W,H,t,dt){bg(c,W,H,'#1A0B22');glow(c,W/2,H/2,W*0.6,'rgba(255,190,120,.10)');
+    P.forEach(p=>walk(p,dt,W,H-28,600,110));
+    c.strokeStyle='rgba(255,233,176,.25)';c.lineWidth=1;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y);if(d<34&&Math.sin(t*20+i*j)>0){c.beginPath();c.moveTo(P[i].x,P[i].y);c.lineTo(P[j].x,P[j].y);c.stroke()}}
+    if(t>nx){nx=t+0.45;const q=P.find(p=>!p.a),ai=P.findIndex(p=>p.a&&p.c===q.c);if(ai>=0){const aq=P[ai];FL.add((q.x+aq.x)/2,(q.y+aq.y)/2,20);const x=rnd(30,W-30),y=rnd(30,H-60);q.x=x-6;q.y=y;aq.x=x+6;aq.y=y;q.c=aq.c=Math.floor(rnd(0,3));FL.add(x,y,14,'rgba(200,220,255,1)')}}
+    P.forEach(p=>p.a?ring(c,p.x,p.y,4,AQC[p.c],1.8):dot(c,p.x,p.y,4,QC[p.c]));FL.draw(c,dt);
+    txt(c,'T ≈ 10¹⁵ K',W-10,20,AX,'right');caption(c,W,H,'● Quark  ○ Antiquark  – Gluonen · Paare entstehen und vergehen');}}},
+hadron(w,h){const Gs=[];const M=13,A=11;
+  for(let i=0;i<M+A;i++){const g={x:rnd(40,w-40),y:rnd(30,h-60),vx:rnd(-12,12),vy:rnd(-12,12),anti:i>=M,alive:true,q:[]};
+    for(let k=0;k<3;k++)g.q.push({x:rnd(0,w),y:rnd(0,h-28),vx:rnd(-60,60),vy:rnd(-60,60),c:k});Gs.push(g)}
+  const FL=Flashes(),PH=Photons();const mat=Gs.filter(g=>!g.anti),ant=Gs.filter(g=>g.anti);const pairs=ant.map((a,i)=>({m:mat[i],a,t0:4.8+i*0.32,done:false}));
+  return{period:12,draw(c,W,H,t,dt){bg(c,W,H,'#170A22');const k=smooth((t-2.3)/2);
+    pairs.forEach(P=>{if(P.done||t<P.t0)return;const mx=(P.m.x+P.a.x)/2,my=(P.m.y+P.a.y)/2,f=Math.min(1,(t-P.t0)/0.3);
+      P.m.x+=(mx-P.m.x)*f*0.3;P.m.y+=(my-P.m.y)*f*0.3;P.a.x+=(mx-P.a.x)*f*0.3;P.a.y+=(my-P.a.y)*f*0.3;
+      if(t-P.t0>0.3){P.done=true;P.m.alive=P.a.alive=false;FL.add(mx,my,26);for(let j=0;j<4;j++)PH.add(mx,my,rnd(0,TAU))}});
+    Gs.forEach(g=>{if(!g.alive)return;g.x+=g.vx*dt;g.y+=g.vy*dt;if(g.x<30||g.x>W-30)g.vx*=-1;if(g.y<24||g.y>H-56)g.vy*=-1;
+      const pts=g.q.map((q,i)=>{walk(q,dt,W,H-28,500,90);const a=i*TAU/3+t*2,tx=g.x+Math.cos(a)*6,ty=g.y+Math.sin(a)*6;return{x:q.x+(tx-q.x)*k,y:q.y+(ty-q.y)*k,c:q.c}});
+      if(k>0.6){c.strokeStyle='rgba(255,233,176,'+(0.5*k).toFixed(2)+')';c.lineWidth=1;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.stroke()}
+      pts.forEach(p=>g.anti?ring(c,p.x,p.y,3.4,AQC[p.c],1.6):dot(c,p.x,p.y,3.4,QC[p.c]));
+      if(t>8.8&&!g.anti){txt(c,Gs.indexOf(g)%2?'n':'p',g.x+10,g.y-8,TX,'left',13)}});
+    PH.draw(c,dt,W,H);FL.draw(c,dt);
+    caption(c,W,H,t<2.3?'Quark-Gluon-Plasma kühlt ab …':t<4.6?'Je drei Quarks binden sich: Protonen und Neutronen':t<8.6?'Materie + Antimaterie → Strahlung':'Übrig bleibt ein winziger Überschuss an Materie');}}},
+lepton(w,h,p){const E=[],Pz=[],N=[];for(let i=0;i<26;i++)E.push({x:rnd(0,w),y:rnd(0,h-28),vx:0,vy:0,al:true});for(let i=0;i<23;i++)Pz.push({x:rnd(0,w),y:rnd(0,h-28),vx:0,vy:0,al:true});
+  for(let i=0;i<34;i++)N.push({x:rnd(0,w),y:rnd(0,h-28),vx:0,vy:0,free:false});const FL=Flashes(),PH=Photons();let nx=4;const nu=!!p.nu;
+  return{period:11,draw(c,W,H,t,dt){bg(c,W,H,'#150A26');
+    N.forEach(n=>{if(!n.free&&t>2.6){n.free=true;const a=Math.atan2(n.y-H/2,n.x-W/2)+rnd(-.4,.4);n.vx=Math.cos(a)*55;n.vy=Math.sin(a)*55}
+      if(n.free){n.x+=n.vx*dt;n.y+=n.vy*dt;if(n.x<0)n.x+=W;if(n.x>W)n.x-=W;if(n.y<0)n.y+=H-28;if(n.y>H-28)n.y-=H-28}else walk(n,dt,W,H-28,500,80);
+      dot(c,n.x,n.y,nu?2.6:1.8,nu?'rgba(220,214,240,.95)':'rgba(170,160,200,.7)');if(n.free&&nu){c.strokeStyle='rgba(220,214,240,.35)';c.beginPath();c.moveTo(n.x,n.y);c.lineTo(n.x-n.vx*0.25,n.y-n.vy*0.25);c.stroke()}});
+    if(t>nx){nx=t+0.26;const e=E.find(o=>o.al),q=Pz.find(o=>o.al);if(e&&q){e.al=q.al=false;const x=(e.x+q.x)/2,y=(e.y+q.y)/2;FL.add(x,y,18);const a=rnd(0,TAU);PH.add(x,y,a);PH.add(x,y,a+Math.PI)}}
+    E.forEach(o=>{if(!o.al)return;walk(o,dt,W,H-28);dot(c,o.x,o.y,3,'#6F8FD8');txt(c,'−',o.x+4,o.y-3,'#9FB4F0','left',10)});
+    Pz.forEach(o=>{if(!o.al)return;walk(o,dt,W,H-28);dot(c,o.x,o.y,3,'#FFB35C');txt(c,'+',o.x+4,o.y-3,'#FFD09A','left',10)});
+    PH.draw(c,dt,W,H);FL.draw(c,dt);
+    caption(c,W,H,t<2.6?'Elektronen (−), Positronen (+), Neutrinos (grau) im Gleichgewicht':nu||t<4.5?'Neutrinos koppeln ab und fliegen frei davon':'e⁻ + e⁺ → Licht · ein Überschuss an Elektronen bleibt');}}},
+nukleo(w,h){const Nn=[];for(let i=0;i<32;i++)Nn.push({x:rnd(10,w-10),y:rnd(10,h-60),vx:0,vy:0,n:i<4,cl:null});
+  const ev=[{t:1.8,ids:[0,4]},{t:2.5,ids:[1,5]},{t:3.2,ids:[2,6]},{t:3.9,ids:[3,7]},{t:5.4,ids:[0,4,1,5]},{t:6.3,ids:[2,6,3,7]}];const CL=[];
+  return{period:12,draw(c,W,H,t,dt){bg(c,W,H,'#1A0B24');
+    ev.forEach(e=>{if(e.done||t<e.t)return;e.done=true;const m=e.ids.map(i=>Nn[i]);const cl={x:m.reduce((s,o)=>s+o.x,0)/m.length,y:m.reduce((s,o)=>s+o.y,0)/m.length,vx:rnd(-15,15),vy:rnd(-15,15),ids:e.ids,name:e.ids.length===2?'D':'He'};CL.push(cl);m.forEach(o=>o.cl=cl)});
+    CL.forEach(cl=>{if(!cl.ids.every(i=>Nn[i].cl===cl))return;cl.x+=cl.vx*dt;cl.y+=cl.vy*dt;if(cl.x<20||cl.x>W-20)cl.vx*=-1;if(cl.y<20||cl.y>H-70)cl.vy*=-1});
+    Nn.forEach((o,i)=>{if(o.cl){const cl=o.cl,j=cl.ids.indexOf(i),n=cl.ids.length,a=j*TAU/n+0.6,tx=cl.x+Math.cos(a)*5,ty=cl.y+Math.sin(a)*5;o.x+=(tx-o.x)*Math.min(1,dt*5);o.y+=(ty-o.y)*Math.min(1,dt*5)}else walk(o,dt,W,H-60,300,55)});
+    Nn.forEach(o=>dot(c,o.x,o.y,4.2,o.n?'#B8B2C8':'#E8665A'));
+    CL.forEach(cl=>{if(cl.ids.every(i=>Nn[i].cl===cl)){ring(c,cl.x,cl.y,cl.name==='D'?9:11,'rgba(255,233,176,.6)',1);txt(c,cl.name==='D'?'D':'He-4',cl.x+13,cl.y-10,TX,'left',12)}});
+    const he=Nn.filter(o=>o.cl&&o.cl.name==='He'&&o.cl.ids.every(i=>Nn[i].cl===o.cl)).length/32;const bw=W-24,by=H-54;
+    c.fillStyle='#E8665A';c.fillRect(12,by,bw*(1-he),12);c.fillStyle='#C9C2F0';c.fillRect(12+bw*(1-he),by,bw*he,12);
+    txt(c,'Wasserstoff '+de((1-he)*100)+' %',14,by-4,TX,'left',11.5);txt(c,'Helium '+de(he*100)+' %',W-14,by-4,TX,'right',11.5);
+    txt(c,'t ≈ '+de(Math.min(20,3+t/7.5*17))+' min',W-10,18,AX,'right');
+    caption(c,W,H,'rot: Proton · grau: Neutron · D: Deuterium · He-4: Helium');}}},
+fog(w,h,p){const rek=!!p.rek,Hh=h-28;const Nu=[],El=[],Ph=[];for(let i=0;i<18;i++)Nu.push({x:rnd(15,w-15),y:rnd(15,Hh-15),vx:0,vy:0});
+  for(let i=0;i<(rek?18:26);i++)El.push({x:rnd(0,w),y:rnd(0,Hh),vx:0,vy:0,b:null,ph:rnd(0,TAU)});
+  for(let i=0;i<46;i++){const a=rnd(0,TAU);Ph.push({x:rnd(0,w),y:rnd(0,Hh),vx:Math.cos(a)*95,vy:Math.sin(a)*95,cd:0,tr:[]})}
+  if(rek)El.forEach((e,i)=>e.b=Nu[i]);
+  return{period:rek?13:0,draw(c,W,H,t,dt){const cap=rek?smooth((t-3.5)/2.5):0;
+    bg(c,W,H,'#120818');glow(c,W/2,Hh/2,W*0.75,'rgba(255,160,80,1)',0.30*(1-cap)+0.03);
+    Nu.forEach(n=>{walk(n,dt,W,Hh,120,20);dot(c,n.x,n.y,4,'#FFB35C')});
+    El.forEach(e=>{if(rek&&t>3.5){e.ph+=dt*6;const tx=e.b.x+Math.cos(e.ph)*8,ty=e.b.y+Math.sin(e.ph)*8,k=Math.min(1,(t-3.5)/2.5);e.x+=(tx-e.x)*k*0.25;e.y+=(ty-e.y)*k*0.25;if(k>0.9)ring(c,e.b.x,e.b.y,8,'rgba(111,143,216,.35)',1)}else walk(e,dt,W,Hh,400,70);dot(c,e.x,e.y,2.4,'#8FA8F0')});
+    Ph.forEach(q=>{q.cd-=dt;if(q.cd<=0&&cap<0.85){for(const e of El){if(Math.hypot(e.x-q.x,e.y-q.y)<10){const a=rnd(0,TAU);q.vx=Math.cos(a)*95;q.vy=Math.sin(a)*95;q.cd=0.18;break}}}
+      q.x+=q.vx*dt;q.y+=q.vy*dt;let wr=false;if(q.x<0){q.x+=W;wr=true}if(q.x>W){q.x-=W;wr=true}if(q.y<0){q.y+=Hh;wr=true}if(q.y>Hh){q.y-=Hh;wr=true}if(wr)q.tr=[];
+      q.tr.push(q.x,q.y);if(q.tr.length>16)q.tr.splice(0,2);c.strokeStyle='rgba(255,240,192,.55)';c.lineWidth=1.2;c.beginPath();for(let i=0;i<q.tr.length;i+=2)i?c.lineTo(q.tr[i],q.tr[i+1]):c.moveTo(q.tr[i],q.tr[i+1]);c.stroke();dot(c,q.x,q.y,1.8,'#FFF6D8')});
+    txt(c,'T ≈ '+(rek?de(Math.round(3600-cap*600))+' K':'10⁴ bis 10⁹ K'),W-10,18,AX,'right');
+    caption(c,W,H,!rek?'Licht wird ständig an freien Elektronen gestreut – undurchsichtig':cap<0.5?'● Kerne ● Elektronen – Licht wird gestreut':'Atome entstehen → Licht fliegt frei: Hintergrundstrahlung');}}},
+dichten(w,h,p){const mk=p.mark;const far=mk==='eq';const xm=far?-6:-2.5,xM=0.35,ym=far?-1:-1.2,yM=far?21:9.5;
+  return{period:10,draw(c,W,H,t){bg(c,W,H);const l=44,r=W-16,tp=14,b=H-56;const X=x=>l+(x-xm)/(xM-xm)*(r-l),Y=y=>b-(y-ym)/(yM-ym)*(b-tp);
+    c.strokeStyle=AX;c.lineWidth=1;c.beginPath();c.moveTo(l,tp);c.lineTo(l,b);c.lineTo(r,b);c.stroke();
+    (far?[[-6,'z = 10⁶'],[-4,'10⁴'],[-2,'100'],[0,'heute']]:[[-2.5,'z ≈ 300'],[-2,'100'],[-1,'9'],[0,'heute']]).forEach(([x,s])=>{c.beginPath();c.moveTo(X(x),b);c.lineTo(X(x),b+4);c.stroke();txt(c,s,X(x),b+16,AX,'center',11)});
+    c.save();c.translate(14,(tp+b)/2);c.rotate(-Math.PI/2);txt(c,'Energiedichte (log)',0,0,AX,'center',11);c.restore();
+    const C=[{n:'Strahlung',c:'#FFE9B0',f:x=>Math.log10(Or)-4*x},{n:'Materie',c:'#9FA8E6',f:x=>Math.log10(Om)-3*x},{n:'Dunkle Energie',c:'#6FD8D2',f:x=>Math.log10(OL)}];
+    const xa=xm+(xM-xm)*Math.min(1,t/7.5);
+    c.save();c.beginPath();c.rect(l,tp,r-l,b-tp);c.clip();
+    C.forEach(o=>{c.strokeStyle=o.c;c.lineWidth=2.2;c.beginPath();for(let k=0;k<=100;k++){const x=xm+(xM-xm)*k/100;const y=Y(o.f(x));k?c.lineTo(X(x),y):c.moveTo(X(x),y)}c.stroke()});c.restore();
+    C.forEach((o,i)=>txt(c,o.n,r-8,tp+14+i*16,o.c,'right',12));
+    const vals=C.map(o=>o.f(xa)),dom=vals.indexOf(Math.max(...vals));
+    C.forEach((o,i)=>{const y=Y(o.f(xa));if(y>=tp&&y<=b){glow(c,X(xa),y,i===dom?14:8,o.c,0.7);dot(c,X(xa),y,3.5,o.c)}});
+    const mx={eq:[Math.log10(Or/Om),'Materie = Strahlung (z ≈ 3400)'],lam:[Math.log10(Math.cbrt(Om/OL)),'Dunkle Energie = Materie (z ≈ 0,3)']}[mk];
+    if(mx){c.strokeStyle='rgba(217,204,255,.7)';c.setLineDash([4,3]);c.beginPath();c.moveTo(X(mx[0]),tp);c.lineTo(X(mx[0]),b);c.stroke();c.setLineDash([]);txt(c,mx[1],X(mx[0])>W*0.6?X(mx[0])-6:X(mx[0])+6,tp+70,TX,X(mx[0])>W*0.6?'right':'left',12)}
+    caption(c,W,H,'Es dominiert: '+C[dom].n);}}},
+netz(w,h){const Hh=h-28;const nodes=[];for(let i=0;i<9;i++)nodes.push({x:rnd(w*0.08,w*0.92),y:rnd(Hh*0.1,Hh*0.9)});
+  const seg=[];nodes.forEach((n,i)=>{const d=nodes.map((m,j)=>({j,d:Math.hypot(m.x-n.x,m.y-n.y)})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d);for(let k=0;k<2;k++){const j=d[k].j;if(!seg.some(s=>(s[0]===i&&s[1]===j)||(s[0]===j&&s[1]===i)))seg.push([i,j])}});
+  const P=[];for(let i=0;i<640;i++){const x=rnd(0,w),y=rnd(0,Hh);let best=null,bd=1e9;
+    seg.forEach(s=>{const A=nodes[s[0]],B=nodes[s[1]],vx=B.x-A.x,vy=B.y-A.y,L2=vx*vx+vy*vy,u=clamp(((x-A.x)*vx+(y-A.y)*vy)/L2,0,1),px=A.x+u*vx,py=A.y+u*vy,d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best={px,py,u,A,B}}});
+    P.push({x,y,x0:x,y0:y,b:best,gas:i%4===0})}
+  return{period:13,draw(c,W,H,t){bg(c,W,H,'#0C0614');const k=smooth(t/7),k2=smooth((t-1)/8);
+    if(k>0.4){c.strokeStyle='rgba(159,168,230,'+(0.12*k).toFixed(2)+')';c.lineWidth=6;seg.forEach(s=>{c.beginPath();c.moveTo(nodes[s[0]].x,nodes[s[0]].y);c.lineTo(nodes[s[1]].x,nodes[s[1]].y);c.stroke()})}
+    P.forEach(o=>{const kk=o.gas?k2:k;const b=o.b,node=b.u<0.5?b.A:b.B;const tx=b.px+(node.x-b.px)*0.45*kk,ty=b.py+(node.y-b.py)*0.45*kk;
+      const x=o.x0+(tx-o.x0)*kk*0.92,y=o.y0+(ty-o.y0)*kk*0.92;dot(c,x,y,o.gas?1.6:1.1,o.gas?'rgba(140,170,230,.8)':'rgba(201,194,240,.5)')});
+    nodes.forEach(n=>glow(c,n.x,n.y,18,'rgba(201,194,240,1)',0.25*k));
+    caption(c,W,H,'Dunkle Materie (lila) bildet ein Netz, Gas (blau) sammelt sich darin');}}},
+sterne(w,h){const Hh=h-28,cx=w/2,cy=Hh/2;const P=[];for(let i=0;i<340;i++){const r=rnd(10,Hh*0.48);P.push({r,a:rnd(0,TAU),r0:r,v:rnd(0.3,0.7)})}
+  return{period:11,draw(c,W,H,t,dt){bg(c,W,H,'#0C0614');const ig=t>4.6,s=t-4.6;
+    P.forEach(o=>{if(!ig){o.r=Math.max(3,o.r-o.r*dt*0.35*smooth(t/2));o.a+=dt*o.v*30/(o.r+20)}else{const R=s*70;if(o.r<R+6)o.r+=dt*90*(1-Math.min(1,s/4));o.a+=dt*o.v*30/(o.r+20)}
+      const x=cx+Math.cos(o.a)*o.r,y=cy+Math.sin(o.a)*o.r*0.8;const ion=ig&&o.r<s*70+8;dot(c,x,y,1.5,ion?'rgba(190,210,255,.85)':'rgba(130,140,180,.7)')});
+    if(!ig){const k=smooth(t/4.6);glow(c,cx,cy,10+k*26,'rgba(200,170,255,1)',0.25+k*0.4)}
+    else{const R=s*70;glow(c,cx,cy,Math.min(R,W),'rgba(111,143,216,1)',0.18);ring(c,cx,cy,R,'rgba(190,210,255,'+Math.max(0,0.6-s*0.1).toFixed(2)+')',1.5);glow(c,cx,cy,40,'rgba(220,235,255,1)',0.95);dot(c,cx,cy,6,'#fff')}
+    caption(c,W,H,!ig?'Gas stürzt im Knoten der Dunklen Materie zusammen':'Ein Stern zündet – sein UV-Licht ionisiert die Umgebung');}}},
+reion(w,h){const Hh=h-28,cols=72,cell=w/cols,rows=Math.ceil(Hh/cell);const S=[];const nz=[];for(let i=0;i<cols*rows;i++)nz.push(Math.random());let next=0.4,done=null;
+  return{get period(){return done!==null?done+2.5:0},draw(c,W,H,t){bg(c,W,H,'#06030C');
+    if(t>next&&S.length<60){S.push({x:rnd(0,W),y:rnd(0,Hh),t0:t,k:rnd(0.7,1.3)});next=t+rnd(0.12,0.35)}
+    const R=S.map(s=>Math.pow(Math.max(0,t-s.t0),0.75)*cell*3.4*s.k);const ion=new Uint8Array(cols*rows);let n=0;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=(i+0.5)*cell,y=(j+0.5)*cell;let f=0;for(let k=0;k<S.length;k++){const dx=x-S[k].x,dy=y-S[k].y;if(dx*dx+dy*dy<R[k]*R[k]){f=1;break}}ion[j*cols+i]=f;if(!f)n++}
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const id=j*cols+i;if(ion[id]){c.fillStyle='rgba(111,143,216,.07)';c.fillRect(i*cell,j*cell,cell+0.5,cell+0.5);continue}
+      const edge=(i>0&&ion[id-1])||(i<cols-1&&ion[id+1])||(j>0&&ion[id-cols])||(j<rows-1&&ion[id+cols]);
+      c.fillStyle=edge?'rgba(217,204,255,.75)':'rgba('+Math.round(70+nz[id]*30)+','+Math.round(46+nz[id]*20)+','+Math.round(110+nz[id]*40)+',.85)';c.fillRect(i*cell,j*cell,cell+0.5,cell+0.5)}
+    S.forEach(s=>{glow(c,s.x,s.y,9,'rgba(220,235,255,1)',0.9);dot(c,s.x,s.y,1.8,'#fff')});
+    const frac=n/(cols*rows);if(frac===0&&done===null)done=t;
+    c.fillStyle='rgba(14,6,25,.8)';c.fillRect(W-196,6,190,22);txt(c,'neutraler Wasserstoff: '+de(frac*100)+' %',W-12,22,TX,'right',12.5);
+    caption(c,W,H,'UV-Licht der ersten Galaxien „frisst“ Blasen in den Nebel');}}},
+galax(w,h,p){const mode=p.mode||'merge',Hh=h-28,cx=w/2,cy=Hh/2;
+  function mk(R,n,col,tilt,arms=true){const s=[];for(let i=0;i<n;i++){const r=R*Math.pow(Math.random(),0.65),arm=Math.random()<0.5?0:Math.PI;s.push({r,a:arms?arm+r/R*3.4+rnd(-.35,.35):rnd(0,TAU),b:rnd(.4,1)})}return{R,s,col,tilt,x:0,y:0,rot:rnd(0,TAU)}}
+  let Gs=[];const FL=Flashes();
+  if(mode==='merge'||mode==='noon'){Gs=[mk(Hh*0.22,220,'200,210,255',0.55),mk(Hh*0.17,170,'255,225,190',0.8)]}
+  else if(mode==='young'){for(let i=0;i<5;i++){const g=mk(Hh*rnd(0.05,0.09),40,'170,195,255',0.8,false);g.ang=i*TAU/5+rnd(-.3,.3);g.d=rnd(0.28,0.42)*w;Gs.push(g)}}
+  else{Gs=[mk(Hh*0.4,420,'215,210,255',0.5),mk(Hh*0.05,30,'190,200,255',0.8,false),mk(Hh*0.04,24,'190,200,255',0.8,false)];Gs[1].ang=0.3;Gs[2].ang=2.6}
+  let spark=0;
+  return{period:mode==='mw'?14:12,draw(c,W,H,t,dt){bg(c,W,H,'#0A0512');
+    if(mode==='merge'||mode==='noon'){const d=W*0.32*(1-smooth(t/9)),ph=t*0.45;Gs[0].x=cx+Math.cos(ph)*d;Gs[0].y=cy+Math.sin(ph)*d*0.5;Gs[1].x=cx-Math.cos(ph)*d;Gs[1].y=cy-Math.sin(ph)*d*0.5}
+    else if(mode==='young'){Gs.forEach(g=>{const d=g.d*(1-smooth(t/10));g.x=cx+Math.cos(g.ang+t*0.3)*d;g.y=cy+Math.sin(g.ang+t*0.3)*d*0.55})}
+    else{Gs[0].x=cx;Gs[0].y=cy;[1,2].forEach(i=>{const g=Gs[i],d=W*0.42*(1-smooth(t/12));g.x=cx+Math.cos(g.ang+t*0.25)*d;g.y=cy+Math.sin(g.ang+t*0.25)*d*0.45})}
+    Gs.forEach(g=>{g.rot+=dt*0.35;glow(c,g.x,g.y,g.R*0.55,'rgba('+g.col+',1)',0.35);
+      g.s.forEach(s=>{const a=s.a+g.rot;const x=g.x+Math.cos(a)*s.r,y=g.y+Math.sin(a)*s.r*g.tilt;c.fillStyle='rgba('+g.col+','+s.b.toFixed(2)+')';c.fillRect(x,y,1.4,1.4)});
+      dot(c,g.x,g.y,2.2,'#fff')});
+    const rate=mode==='noon'?14:mode==='young'?6:mode==='merge'?3:2;spark+=dt*rate;while(spark>1){spark--;const g=Gs[Math.floor(rnd(0,Gs.length))],s=g.s[Math.floor(rnd(0,g.s.length))],a=s.a+g.rot;FL.add(g.x+Math.cos(a)*s.r,g.y+Math.sin(a)*s.r*g.tilt,7,'rgba(190,215,255,1)')}
+    FL.draw(c,dt);
+    if(mode==='mw'){const g=Gs[0],a=g.s[5].a+g.rot,sx=g.x+Math.cos(a)*g.R*0.6,sy=g.y+Math.sin(a)*g.R*0.6*g.tilt;ring(c,sx,sy,5,'#FFE9B0',1.2);txt(c,'hier entsteht später die Sonne',sx+8,sy-8,'#FFE9B0','left',11.5)}
+    caption(c,W,H,mode==='noon'?'Sternentstehung auf dem Höhepunkt (blaue Blitze = neue Sterne)':mode==='young'?'Kleine, junge Galaxien voller neuer Sterne verschmelzen':mode==='mw'?'Die Milchstraße schluckt kleine Begleitgalaxien':'Zwei Galaxien verschmelzen');}}},
+expansion(w,h){const Hh=h-28,t1=2*GYR,t2=32*GYR,a1=aOfT(t1);const off=[];for(let i=0;i<400;i++)off.push([rnd(-.25,.25),rnd(-.25,.25),rnd(.5,1)]);
+  return{period:11,draw(c,W,H,t){bg(c,W,H,'#0A0512');const tm=t1+(t2-t1)*Math.min(1,t/9),a=aOfT(tm),sp=16*a/a1,cx=W/2,cy=Hh/2;
+    const n=Math.ceil(Math.max(W,Hh)/sp/2)+1;let k=0;
+    for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const o=off[(k++)%400];const x=cx+(i+(i||j?o[0]:0))*sp,y=cy+(j+(i||j?o[1]:0))*sp;if(x<-5||x>W+5||y<-5||y>Hh+5)continue;
+      glow(c,x,y,6,'rgba(201,194,240,1)',0.35*o[2]);c.fillStyle='rgba(225,220,255,'+(0.55+0.45*o[2]).toFixed(2)+')';c.beginPath();c.ellipse(x,y,3.2,1.7,o[0]*6,0,TAU);c.fill()}
+    glow(c,cx,cy,10,'rgba(255,233,176,1)',0.8);txt(c,'Milchstraße',cx+8,cy-6,'#FFE9B0','left',11.5);
+    const gw=128,gh=72,gx=W-gw-10,gy=10;c.fillStyle='rgba(14,6,25,.85)';c.fillRect(gx-4,gy-4,gw+8,gh+22);c.strokeStyle=AX;c.lineWidth=1;c.strokeRect(gx,gy,gw,gh);
+    const am=aOfT(t2);c.strokeStyle='#9FA8E6';c.lineWidth=1.6;c.beginPath();for(let q=0;q<=60;q++){const tt=q/60*t2,aa=aOfT(tt);const X=gx+q/60*gw,Y=gy+gh-aa/am*gh;q?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke();
+    const hx=gx+T0/t2*gw;c.strokeStyle='rgba(255,233,176,.6)';c.beginPath();c.moveTo(hx,gy);c.lineTo(hx,gy+gh);c.stroke();
+    dot(c,gx+tm/t2*gw,gy+gh-a/am*gh,3.5,'#fff');txt(c,'Größe a(t) · heute',gx,gy+gh+13,AX,'left',10.5);
+    txt(c,fmtTime(tm)+(tm>T0?' (Zukunft)':''),10,20,TX,'left',13);
+    caption(c,W,H,tm<tAcc?'Abstände wachsen – noch gebremst':'Abstände wachsen immer schneller – Dunkle Energie');}}},
+sonne(w,h){const Hh=h-28,cx=w/2,cy=Hh/2,R=Math.min(w*0.46,Hh*1.0);const PL=[0.2,0.3,0.4,0.55,0.72,0.88].map(f=>({f,a:rnd(0,TAU),n:0}));const P=[];
+  for(let i=0;i<460;i++){const r=rnd(0.1,1);let pi=0,bd=9;PL.forEach((p,j)=>{const d=Math.abs(p.f-r);if(d<bd){bd=d;pi=j}});P.push({r,r0:r,a:rnd(0,TAU),pi,y0:rnd(-1,1),dust:Math.random()<0.5})}
+  return{period:13,draw(c,W,H,t,dt){bg(c,W,H,'#0A0512');const flat=smooth(t/3),gath=smooth((t-5)/4),sun=smooth((t-2.5)/2);
+    PL.forEach(p=>p.a+=dt*1.2*Math.pow(p.f,-1.5)*0.3);
+    P.forEach(o=>{const pl=PL[o.pi];o.a+=dt*1.2*Math.pow(o.r,-1.5)*0.3;const rr=o.r0+(pl.f-o.r0)*Math.min(1,gath*1.2);o.r=rr;
+      let da=((pl.a-o.a)%TAU+TAU*1.5)%TAU-Math.PI;const a=o.a+da*gath*0.97;
+      const x=cx+Math.cos(a)*o.r*R,y=cy+Math.sin(a)*o.r*R*0.38+o.y0*Hh*0.3*(1-flat);dot(c,x,y,1.2,o.dust?'rgba(214,170,120,.7)':'rgba(190,180,235,.55)')});
+    if(gath>0.6)PL.forEach(p=>{const x=cx+Math.cos(p.a)*p.f*R,y=cy+Math.sin(p.a)*p.f*R*0.38;dot(c,x,y,1.5+gath*(p.f>0.5?3.4:2),p.f>0.5?'#C9B8A0':'#D9A07A')});
+    glow(c,cx,cy,14+sun*40,'rgba(255,210,120,1)',0.3+sun*0.6);dot(c,cx,cy,3+sun*6,'#FFF3D0');
+    caption(c,W,H,t<2.5?'Eine Gaswolke kollabiert und flacht zur Scheibe ab':t<5.5?'Die Sonne zündet im Zentrum':'In der Scheibe ballen sich Planeten zusammen');}}},
+zwelle(w,h,p){return{draw(c,W,H,t){bg(c,W,H);const z=p.z,f=1+z,l0=500,lr=l0*f;
+  const y1=H*0.2,y3=H*0.78,amp=Math.min(16,H*0.08),lp=26;
+  txt(c,'ausgesandt: 500 nm',10,y1-amp-8,TX,'left',12);
+  c.strokeStyle=wlColor(l0);c.lineWidth=2.2;c.beginPath();for(let x=0;x<=W;x+=2){const y=y1+Math.sin((x-t*60)/lp*TAU)*amp;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  const vis=Math.min(f,12),lpr=lp*vis;
+  const col=wlColor(lr);c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();for(let x=0;x<=W;x+=2){const y=y3+Math.sin((x-t*60)/lpr*TAU)*amp;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  txt(c,'empfangen: '+fmtLen(lr)+' ('+bandOf(lr)+')'+(f>12?' – verkürzt gezeichnet':''),10,y3-amp-8,TX,'left',12);
+  const ym=(y1+y3)/2,d0=26,d=Math.min(W*0.42,d0*Math.min(f,14)/2);
+  c.strokeStyle='rgba(217,204,255,.35)';c.setLineDash([3,3]);c.beginPath();c.moveTo(W/2-d,ym);c.lineTo(W/2+d,ym);c.stroke();c.setLineDash([]);
+  glow(c,W/2-d,ym,10,'rgba(201,194,240,1)',0.8);glow(c,W/2+d,ym,10,'rgba(255,233,176,1)',0.8);
+  txt(c,'Abstand ×'+fmtZ(f)+(f>14?' (gekürzt)':''),W/2,ym-12,AX,'center',12);}}}
+};
+
+// ---------- Start ----------
+(function(){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".1" stop-color="#FFE9B0"/><stop offset=".24" stop-color="#FFB35C"/><stop offset=".4" stop-color="#A8443A"/><stop offset=".5" stop-color="#5C1A2B"/><stop offset=".6" stop-color="#1E0E30"/><stop offset=".8" stop-color="#3A2470"/><stop offset="1" stop-color="#7A66C8"/></linearGradient></defs><rect width="180" height="180" rx="38" fill="#170A2A"/><rect x="3" y="3" width="174" height="174" rx="36" fill="none" stroke="#D9CCFF" stroke-width="2"/><path d="M24,90 C29,89 30,66 37,62 C50,57 85,55 110,51 C132,47 147,37 158,24 L158,156 C147,143 132,133 110,129 C85,125 50,123 37,118 C30,114 29,91 24,90 Z" fill="url(#g)" stroke="#EDE6FF" stroke-width="1.2"/><circle cx="24" cy="90" r="5" fill="#fff"/></svg>';
+  document.getElementById('logo').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);})();
+resize();requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
