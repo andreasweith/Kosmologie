@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kosmologie</title>
-<meta name="claude:search" content="Interaktive Zeitleiste der Entwicklung des Universums vom Urknall bis heute, maßstabsgetreu mit Zwei-Finger-Zoom und linearer oder logarithmischer Achse. Über der schmalen Zeitleiste läuft eine große Animationsbühne zur jeweiligen Epoche, mit einblendbarer Erklärung und einem Filmmodus, der alle Epochen nacheinander abspielt. Dazu eine mitlaufende Rotverschiebungs-Skala z mit Rechner. Dunkelviolettes Design mit glühender Farbleiste, ähnlich einem kosmischen Kalender.">
+<meta name="claude:search" content="Interaktive Zeitleiste der Entwicklung des Universums vom Urknall bis heute, maßstabsgetreu mit Zwei-Finger-Zoom und linearer oder logarithmischer Achse. Über der schmalen Zeitleiste läuft eine große Animationsbühne zur jeweiligen Epoche, mit einblendbarer Erklärung und Tasten zum Vor- und Zurückspringen. Dazu eine mitlaufende Rotverschiebungs-Skala z mit Rechner. Dunkelviolettes Design mit glühender Farbleiste, ähnlich einem kosmischen Kalender.">
 <link rel="artifact-thumbnail" href="icon-512.png">
 <meta name="theme-color" content="#170A2A">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,8 +45,8 @@ h1 img{width:30px;height:30px;border-radius:7px}
 #sttl{flex:1 1 auto;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sttl span{color:var(--ax);font-size:13px}
 #shint{flex:0 0 auto;font-size:12px;color:var(--ax);pointer-events:none;transition:opacity 1s;white-space:nowrap}
-#film{flex:0 0 auto;display:none;gap:5px;align-items:center}
-#film .btn{min-height:28px;padding:3px 9px;font-size:13px}
+#film{flex:0 0 auto;display:flex;gap:5px;align-items:center}
+#film .btn{min-height:30px;min-width:38px;padding:3px 9px;font-size:15px}
 #film span{font-size:12.5px;color:var(--ax);padding:0 4px}
 #readout{position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:calc(env(safe-area-inset-bottom) + 10px);border:1px solid rgba(217,204,255,.55);border-radius:10px;padding:6px 14px;font-size:13.5px;text-align:center;background:rgba(23,10,42,.75);box-shadow:0 0 8px rgba(217,204,255,.18);max-width:94vw;z-index:2;cursor:pointer;line-height:1.45}
 #readout b{font-weight:600}
@@ -70,7 +70,7 @@ input[type=range]{width:100%;accent-color:#D9CCFF;margin:8px 0}
 <header>
   <h1><img id="logo" alt="">Kosmologie</h1>
   <div class="seg"><button class="btn on" id="bLin">Linear</button><button class="btn" id="bLog">Logarithmisch</button></div>
-  <button class="btn" id="bFilm">Film ▶</button>
+  <div class="seg"><button class="btn on" id="bFixL" title="Linker Anschlag bleibt beim Zoomen fest">⇤ Links fix</button><button class="btn" id="bFixR" title="Rechter Anschlag bleibt beim Zoomen fest">Rechts fix ⇥</button></div>
   <button class="btn" id="bZ" title="Rotverschiebung z">z</button>
   <button class="btn" id="bAll" title="Gesamtansicht">Gesamt</button>
   <button class="btn sq" id="zOut" aria-label="Herauszoomen">−</button><button class="btn sq" id="zIn" aria-label="Hineinzoomen">+</button>
@@ -78,7 +78,7 @@ input[type=range]{width:100%;accent-color:#D9CCFF;margin:8px 0}
 </header>
 <div id="stage">
   <div id="sa"><div id="sbar"><div id="sttl"></div><div id="shint">Antippen: Erklärung ein/aus</div>
-    <div id="film"><button class="btn" id="fPrev" aria-label="Zurück">⏮</button><button class="btn" id="fPlay" aria-label="Pause">⏸</button><button class="btn" id="fNext" aria-label="Weiter">⏭</button><button class="btn" id="fStop" aria-label="Film beenden">■</button><span id="fCnt"></span></div></div>
+    <div id="film"><button class="btn" id="fPrev" aria-label="Vorige Animation">⏪</button><button class="btn" id="fPlay" aria-label="Start/Stopp">⏸</button><button class="btn" id="fNext" aria-label="Nächste Animation">⏩</button><span id="fCnt"></span></div></div>
     <div id="cvw"><canvas id="scv"></canvas></div></div>
   <div id="stx"></div>
 </div>
@@ -382,7 +382,7 @@ const stage={item:null,pinned:false,split:false,last:null,r:new Runner(document.
 let cardR=null;
 function layoutStage(top,h){const k=Math.round(top)+'|'+Math.round(h)+'|'+W;if(k===stage.key)return;stage.key=k;stageEl.style.top=Math.round(top)+'px';stageEl.style.height=Math.round(h)+'px';stage.r.restart();}
 function shortTime(it){return EP.includes(it)?(it.a===0?'Urknall':fmtTime(it.a))+' – '+fmtTime(it.b):fmtTime(it.t)}
-function setStage(it){if(!it)return;stage.item=it;stage.r.start(it.anim,it.p||{});
+function setStage(it){if(!it)return;stage.item=it;stage.r.start(it.anim,it.p||{});setTimeout(navUI,0);
   document.getElementById('sttl').innerHTML=it.n+' <span>· '+shortTime(it)+'</span>';fillText();dirty=true;}
 function fillText(){const it=stage.item;if(!it)return;const x=document.getElementById('stx');
   x.innerHTML='<h2>'+it.n+'</h2><div class="meta">'+metaFor(it)+'</div><p>'+it.txt+'</p>'+(it.mod?'<div class="mod">'+it.mod+'</div>':'')+
@@ -393,18 +393,19 @@ document.getElementById('sa').addEventListener('click',e=>{if(e.target.closest('
 function selectItem(it){if(stage.item===it&&stage.split){setSplit(false);return}
   if(film)filmPause(true);setStage(it);stage.pinned=true;if(!stage.split)setSplit(true);}
 
-// ---------- Film ----------
-function filmStart(){setMode('log');film={i:0,t:0,paused:false};filmGo(0);}
-function filmGo(i){if(!film)return;if(i>=FILM.length){filmStop();return}film.i=Math.max(0,i);film.t=0;const it=FILM[film.i];setStage(it);stage.pinned=true;flyTo(it,2.4);filmUI();}
-function filmPause(p){if(!film)return;film.paused=p;stage.r.run=!p;filmUI();}
-function filmStop(){film=null;stage.pinned=stage.split;stage.r.run=true;filmUI();}
-function filmUI(){if(film)hideHint();const f=document.getElementById('film'),b=document.getElementById('bFilm');f.style.display=film?'flex':'none';b.classList.toggle('on',!!film);b.textContent=film?'Film ■':'Film ▶';
-  if(film){document.getElementById('fPlay').textContent=film.paused?'▶':'⏸';document.getElementById('fCnt').textContent=(film.i+1)+' / '+FILM.length;}}
-document.getElementById('bFilm').onclick=()=>film?filmStop():filmStart();
-document.getElementById('fPrev').onclick=()=>{filmGo(film.i-1);filmPause(false)};
-document.getElementById('fNext').onclick=()=>{filmGo(film.i+1);if(film)filmPause(false)};
-document.getElementById('fPlay').onclick=()=>filmPause(!film.paused);
-document.getElementById('fStop').onclick=filmStop;
+// ---------- Vor / Zurück / Start-Stopp ----------
+function filmPause(){}
+function navIdx(){const it=stage.item;let i=FILM.indexOf(it);if(i>=0)return i;const t=it?(it.t!==undefined?it.t:it.a):0;i=0;FILM.forEach((f,j)=>{const ft=f.t!==undefined?f.t:f.a;if(ft<=t)i=j});return i;}
+function navGo(i){i=Math.max(0,Math.min(FILM.length-1,i));const it=FILM[i];setStage(it);stage.pinned=true;flyTo(it,1.4);}
+function navUI(){document.getElementById('fPlay').textContent=stage.r.run?'⏸':'▶';document.getElementById('fCnt').textContent=(navIdx()+1)+' / '+FILM.length;}
+document.getElementById('fPrev').onclick=()=>navGo(navIdx()-(FILM.includes(stage.item)?1:0));
+document.getElementById('fNext').onclick=()=>navGo(navIdx()+1);
+document.getElementById('fPlay').onclick=()=>{stage.r.run=!stage.r.run;navUI()};
+let fix='L';
+function setFix(f){fix=fix===f?null:f;document.getElementById('bFixL').classList.toggle('on',fix==='L');document.getElementById('bFixR').classList.toggle('on',fix==='R');}
+document.getElementById('bFixL').onclick=()=>setFix('L');
+document.getElementById('bFixR').onclick=()=>setFix('R');
+const anchorX=x=>fix==='L'?0:fix==='R'?W:x;
 
 // ---------- Flug zu einer Epoche ----------
 let fly=null;
@@ -425,7 +426,6 @@ function resetView(){if(mode==='lin')fly={m:'lin',c0:(L.t0+L.t1)/2,s0:L.t1-L.t0,
 let lastF=0;
 function frame(ts){const dt=Math.min(0.05,lastF?(ts-lastF)/1000:0.016);lastF=ts;
   if(fly)stepFly(dt);
-  if(film&&!film.paused){film.t+=dt;if(film.t>SCENE)filmGo(film.i+1)}
   if(dirty)draw();stage.r.step(dt);if(cardR)cardR.step(dt);requestAnimationFrame(frame)}
 
 // ---------- Eingabe ----------
@@ -435,29 +435,29 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),nx=e.clientX,ny=e.clientY;
   if(ptrs.size===1){if(tap&&!tap.moved&&Math.hypot(nx-tap.x,ny-tap.y)>8){tap.moved=true;fly=null;if(film)filmPause(true)}if(tap&&tap.moved)panBy(nx-p.x);p.x=nx;p.y=ny;}
   else{fly=null;if(film&&!film.paused)filmPause(true);p.x=nx;p.y=ny;const [a,b]=[...ptrs.values()];const d=Math.max(20,Math.abs(a.x-b.x)+Math.abs(a.y-b.y)*0.3),mx=(a.x+b.x)/2;
-    if(lastPinch){zoomAt(mx,d/lastPinch.d);panBy(mx-lastPinch.mx)}lastPinch={d,mx};}});
+    if(lastPinch){zoomAt(anchorX(mx),d/lastPinch.d);if(!fix||lastPinch.go||Math.abs(mx-lastPinch.m0)>18){lastPinch.go=true;panBy(mx-lastPinch.mx)}}lastPinch={d,mx,m0:lastPinch?lastPinch.m0:mx,go:lastPinch?lastPinch.go:false};}});
 function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);lastPinch=null;
   if(tap&&!tap.moved&&ptrs.size===0&&performance.now()-tap.t<500)handleTap(tap.x,tap.y);if(ptrs.size===0)tap=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{e.preventDefault();fly=null;if(film&&!film.paused)filmPause(true);hideHint();
-  if(e.ctrlKey)zoomAt(e.clientX,Math.exp(-e.deltaY*0.012));
+  if(e.ctrlKey)zoomAt(anchorX(e.clientX),Math.exp(-e.deltaY*0.012));
   else if(Math.abs(e.deltaX)>Math.abs(e.deltaY))panBy(-e.deltaX);
-  else zoomAt(e.clientX,Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)));},{passive:false});
+  else zoomAt(anchorX(e.clientX),Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0018)));},{passive:false});
 function handleTap(x,y){
   let hit=null;for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){if(h.weak&&hit)continue;hit=h;if(!h.weak)break}}
   if(!hit)return;
   if(hit.item==='z'){openZ();return}
   selectItem(hit.item);}
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block')closeCard();else setSplit(false)}if(card.style.display==='block')return;
-  if(e.key==='+'||e.key==='=')zoomAt(W/2,1.5);if(e.key==='-')zoomAt(W/2,1/1.5);if(e.key==='ArrowLeft')panBy(W*0.15);if(e.key==='ArrowRight')panBy(-W*0.15);
-  if(e.key===' '&&film){e.preventDefault();filmPause(!film.paused)}});
+  if(e.key==='+'||e.key==='=')zoomAt(anchorX(W/2),1.5);if(e.key==='-')zoomAt(anchorX(W/2),1/1.5);if(e.key==='ArrowLeft')panBy(W*0.15);if(e.key==='ArrowRight')panBy(-W*0.15);
+  if(e.key===' '){e.preventDefault();stage.r.run=!stage.r.run;navUI()}if(e.key==='PageDown')navGo(navIdx()+1);if(e.key==='PageUp')navGo(navIdx()-1);});
 document.getElementById('bLin').onclick=()=>setMode('lin');
 document.getElementById('bLog').onclick=()=>setMode('log');
 document.getElementById('bAll').onclick=resetView;
 document.getElementById('bZ').onclick=openZ;
 document.getElementById('bHelp').onclick=openHelp;
-document.getElementById('zIn').onclick=()=>{fly=null;zoomAt(W/2,2)};
-document.getElementById('zOut').onclick=()=>{fly=null;zoomAt(W/2,0.5)};
+document.getElementById('zIn').onclick=()=>{fly=null;zoomAt(anchorX(W/2),2)};
+document.getElementById('zOut').onclick=()=>{fly=null;zoomAt(anchorX(W/2),0.5)};
 document.getElementById('readout').onclick=openZ;
 document.getElementById('veil').onclick=closeCard;
 setTimeout(hideHint,10000);function hideHint(){const h=document.getElementById('shint');h.style.opacity=0;setTimeout(()=>h.style.display='none',1000)}
@@ -481,7 +481,8 @@ function openHelp(){
   showCard('<h2>Kosmologie – Bedienung</h2><p>Die Leiste unten zeigt die 13,8 Milliarden Jahre seit dem Urknall – links der Urknall, rechts heute. Ihre Farben folgen der Temperatur des Universums: weißglühend am Anfang, dann gelb, orange und bordeauxrot, dunkel im Dunklen Zeitalter und schließlich blau-violett im Licht der Sterne. Rote Linien markieren 1 s, 3 min, 1 Jahr, 1000 Jahre, 1 Mio. und 1 Mrd. Jahre.</p>'+
   '<p><b>Zoomen:</b> zwei Finger, Mausrad oder + / −. <b>Verschieben:</b> ziehen.</p>'+
   '<p><b>Bühne:</b> Oben läuft die Animation zur Epoche in der Bildmitte. Antippen der Bühne blendet rechts die Erklärung ein und wieder aus. Ein Schild oder eine Epoche antippen zeigt genau diese.</p>'+
-  '<p><b>Film ▶</b> spielt alle Epochen nacheinander ab und fliegt dabei an der Zeitleiste entlang (logarithmische Ansicht). Mit ⏮ ⏸ ⏭ steuern, ■ beendet. Wer selbst zoomt, pausiert den Film.</p>'+
+  '<p><b>⏪ ▶/⏸ ⏩</b> in der Titelzeile der Bühne: zur vorigen bzw. nächsten Animation springen (die Zeitleiste fliegt mit) und die Animation anhalten oder starten.</p>'+
+  '<p><b>⇤ Links fix / Rechts fix ⇥:</b> Beim Zoomen bleibt der linke bzw. rechte Rand stehen. Erst wenn man beide Finger gemeinsam zur Seite schiebt, verschiebt sich die Ansicht. Ist kein Schalter aktiv, wird um die Finger herum gezoomt.</p>'+
   '<p><b>Linear</b> ist maßstabsgetreu: Die ersten 380 000 Jahre sind dann nicht einmal ein Pixel breit. <b>Logarithmisch</b> gibt jeder Zehnerpotenz gleich viel Platz.</p>'+
   '<p>Unter der Zeitachse läuft die <b>Rotverschiebung z</b> mit. Die Anzeige ganz unten gilt für die Bildmitte. Zeit und z werden mit dem kosmologischen Standardmodell ΛCDM berechnet.</p>');}
 function fmtLen(nm){if(nm<1000)return de(nm,0)+' nm';if(nm<1e6)return de(nm/1000,nm<1e4?2:1)+' µm';if(nm<1e9)return de(nm/1e6,2)+' mm';return de(nm/1e9,2)+' m';}
