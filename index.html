@@ -175,8 +175,8 @@ const EP=[
   txt:'Die Hintergrundstrahlung kühlt ab und verschiebt sich ins Infrarote – es wird dunkel, noch leuchtet kein Stern. Doch die Schwerkraft arbeitet: Dunkle Materie verklumpt zu einem Netz aus Knoten und Fäden, Wasserstoff und Helium sammeln sich darin. Radioteleskope suchen nach dem schwachen 21-cm-Signal dieses Wasserstoffs.'},
  {id:'reion',n:'Reionisation',k:'Reion.',a:150*MYR,b:1*GYR,anim:'reion',
   txt:'Die ersten Sterne und Galaxien senden energiereiches UV-Licht aus. Es ionisiert den neutralen Wasserstoff wieder – zuerst in Blasen um die Lichtquellen, die wachsen und schließlich zusammenwachsen wie Schaum. Bis etwa 1 Mrd. Jahre (z ≈ 6) ist das Gas zwischen den Galaxien wieder ionisiert.'},
- {id:'galax',n:'Zeitalter der Galaxien',k:'Galaxien',a:1*GYR,b:T0,anim:'galax',p:{mode:'merge'},
-  txt:'Galaxien wachsen, verschmelzen und bilden Sterne. Schwere Elemente aus Sternen reichern das Gas an – die Bausteine für Planeten und Leben. Seit etwa 7–8 Mrd. Jahren nach dem Urknall wird die Ausdehnung durch die Dunkle Energie beschleunigt.'},
+ {id:'galax',n:'Zeitalter der Galaxien',k:'Galaxien',a:1*GYR,b:T0,anim:'merger',p:{},
+  txt:'Galaxien wachsen, verschmelzen und bilden Sterne. Schwere Elemente aus Sternen reichern das Gas an – die Bausteine für Planeten und Leben. Verschmelzen zwei große Spiralgalaxien, ziehen Gezeitenkräfte lange Sternschweife heraus, und nach einigen hundert Millionen Jahren entsteht meist eine elliptische Galaxie. Die Sterne selbst stoßen dabei fast nie zusammen, dafür sind die Abstände viel zu groß – das Gas aber wird verdichtet und bildet viele neue Sterne. Seit etwa 7–8 Mrd. Jahren nach dem Urknall wird die Ausdehnung durch die Dunkle Energie beschleunigt.'},
 ];
 const EV=[
  {id:'rekomb',n:'Rekombination',t:T_REK,anim:'fog',p:{rek:true},pr:1,
@@ -194,7 +194,7 @@ const EV=[
   txt:'Das James-Webb-Weltraumteleskop hat Galaxien gefunden, deren Licht bei z ≈ 14 ausgesandt wurde – weniger als 300 Mio. Jahre nach dem Urknall. Ihr Licht war ursprünglich ultraviolett und kommt heute als Infrarot bei uns an. Dass es so früh schon so helle Galaxien gab, hat viele Forscher überrascht.'},
  {id:'beschl',n:'Expansion beschleunigt',k:'Beschleunigung',t:tAcc,anim:'expansion',pr:7,
   txt:'Bis hierhin bremst die Schwerkraft der Materie die Ausdehnung. Weil die Materie immer dünner wird, die Dunkle Energie aber nicht, kippt das Verhältnis: Ab z ≈ 0,6 beschleunigt sich die Expansion. Entdeckt wurde das 1998 an fernen Supernovae (Nobelpreis 2011).'},
- {id:'noon',n:'Cosmic Noon',t:tOfZ(2),a:tOfZ(3),b:tOfZ(1.5),anim:'galax',p:{mode:'noon'},pr:8,
+ {id:'noon',n:'Cosmic Noon',t:tOfZ(2),a:tOfZ(3),b:tOfZ(1.5),anim:'merger',p:{burst:true},pr:8,
   txt:'Um z ≈ 2, etwa 3 Mrd. Jahre nach dem Urknall, entstehen so viele Sterne wie nie davor und danach – rund zehnmal mehr als heute. Auch die Schwarzen Löcher in den Galaxienzentren wachsen am schnellsten (Quasare). Seitdem nimmt die Sternentstehung ab: Das Universum ist am „Nachmittag“.'},
  {id:'gleich',n:'Materie überholt Strahlung',k:'Materie > Strahlung',t:tEq,anim:'dichten',p:{mark:'eq'},pr:9,
   txt:'Die Energiedichte der Strahlung nimmt mit der Ausdehnung schneller ab (∝ a⁻⁴) als die der Materie (∝ a⁻³), weil Licht zusätzlich gestreckt wird. Nach etwa 50 000 Jahren (z ≈ 3400) überwiegt die Materie. Ab jetzt können die Dichteschwankungen der Dunklen Materie wachsen.'},
@@ -371,10 +371,11 @@ function updateReadout(){
 
 // ---------- Bühne (Animation + Erklärung) ----------
 function Runner(c){this.c=c;this.a=null;this.run=true;this.ctx=c.getContext('2d');}
-Runner.prototype.start=function(name,p){const w=this.c.clientWidth,h=this.c.clientHeight;this.a=null;if(!w||!h)return;
+Runner.prototype.start=function(name,p,run=false){const w=this.c.clientWidth,h=this.c.clientHeight;this.a=null;if(!w||!h)return;
   this.c.width=Math.round(w*dpr);this.c.height=Math.round(h*dpr);const k=clamp(Math.min(w/600,h/280),1,2.4);
-  this.a={name,p,k,w:w/k,h:h/k,obj:ANIM[name](w/k,h/k,p),t:0};this.run=true;};
-Runner.prototype.restart=function(){if(this.a)this.start(this.a.name,this.a.p)};
+  this.a={name,p,k,w:w/k,h:h/k,obj:ANIM[name](w/k,h/k,p),t:0};this.run=run;
+  this.ctx.setTransform(dpr*k,0,0,dpr*k,0,0);this.a.obj.draw(this.ctx,this.a.w,this.a.h,0,0);};
+Runner.prototype.restart=function(){if(this.a)this.start(this.a.name,this.a.p,this.run)};
 Runner.prototype.step=function(dt){const a=this.a;if(!a||!this.run)return;a.t+=dt;if(a.obj.period&&a.t>a.obj.period){a.obj=ANIM[a.name](a.w,a.h,a.p);a.t=0}
   this.ctx.setTransform(dpr*a.k,0,0,dpr*a.k,0,0);a.obj.draw(this.ctx,a.w,a.h,a.t,dt)};
 const stageEl=document.getElementById('stage');
@@ -481,7 +482,7 @@ function openHelp(){
   showCard('<h2>Kosmologie – Bedienung</h2><p>Die Leiste unten zeigt die 13,8 Milliarden Jahre seit dem Urknall – links der Urknall, rechts heute. Ihre Farben folgen der Temperatur des Universums: weißglühend am Anfang, dann gelb, orange und bordeauxrot, dunkel im Dunklen Zeitalter und schließlich blau-violett im Licht der Sterne. Rote Linien markieren 1 s, 3 min, 1 Jahr, 1000 Jahre, 1 Mio. und 1 Mrd. Jahre.</p>'+
   '<p><b>Zoomen:</b> zwei Finger, Mausrad oder + / −. <b>Verschieben:</b> ziehen.</p>'+
   '<p><b>Bühne:</b> Oben läuft die Animation zur Epoche in der Bildmitte. Antippen der Bühne blendet rechts die Erklärung ein und wieder aus. Ein Schild oder eine Epoche antippen zeigt genau diese.</p>'+
-  '<p><b>⏪ ▶/⏸ ⏩</b> in der Titelzeile der Bühne: zur vorigen bzw. nächsten Animation springen (die Zeitleiste fliegt mit) und die Animation anhalten oder starten.</p>'+
+  '<p><b>⏪ ▶/⏸ ⏩</b> in der Titelzeile der Bühne: zur vorigen bzw. nächsten Animation springen (die Zeitleiste fliegt mit) und die Animation starten oder anhalten. Jede Animation steht zunächst still und startet erst mit ▶.</p>'+
   '<p><b>⇤ Links fix / Rechts fix ⇥:</b> Beim Zoomen bleibt der linke bzw. rechte Rand stehen. Erst wenn man beide Finger gemeinsam zur Seite schiebt, verschiebt sich die Ansicht. Ist kein Schalter aktiv, wird um die Finger herum gezoomt.</p>'+
   '<p><b>Linear</b> ist maßstabsgetreu: Die ersten 380 000 Jahre sind dann nicht einmal ein Pixel breit. <b>Logarithmisch</b> gibt jeder Zehnerpotenz gleich viel Platz.</p>'+
   '<p>Unter der Zeitachse läuft die <b>Rotverschiebung z</b> mit. Die Anzeige ganz unten gilt für die Bildmitte. Zeit und z werden mit dem kosmologischen Standardmodell ΛCDM berechnet.</p>');}
@@ -507,7 +508,7 @@ function openZ(){
     '<span>Abstände damals</span><span>'+scaleTxt(1/(1+z))+'</span><span>Temperatur</span><span>'+fmtK(TCMB*(1+z))+'</span>'+
     '<span>Zeitpunkt</span><span>'+fmtTime(t)+' nach dem Urknall</span><span>Licht unterwegs</span><span>'+(z<1e-6?'—':fmtTime(T0-t))+'</span>';}
   zs.oninput=upd;card.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const z=+b.dataset.z;setS(Math.round(Math.log10(1+z)/Math.log10(1201)*1000))});
-  upd();cardR=new Runner(document.getElementById('acv'));cardR.start('zwelle',P);
+  upd();cardR=new Runner(document.getElementById('acv'));cardR.start('zwelle',P,true);
 }
 
 // ---------- Animationen ----------
@@ -674,6 +675,49 @@ reion(w,h){const Hh=h-28,cols=72,cell=w/cols,rows=Math.ceil(Hh/cell);const S=[];
     const frac=n/(cols*rows);if(frac===0&&done===null)done=t;
     c.fillStyle='rgba(14,6,25,.8)';c.fillRect(W-196,6,190,22);txt(c,'neutraler Wasserstoff: '+de(frac*100)+' %',W-12,22,TX,'right',12.5);
     caption(c,W,H,'UV-Licht der ersten Galaxien „frisst“ Blasen in den Nebel');}}},
+merger(w,h,p){const Hh=h-28,cx=w/2,cy=Hh/2,R=Math.min(w*0.42,Hh)*0.27;const burst=!!p.burst;
+  const v0=TAU*R/3.2,eps=0.35*R,GM=v0*v0*Math.pow(R*R+eps*eps,1.5)/(R*R),epsC=0.8*R;
+  const C=[{x:-2.6*R,y:1.0*R,z:0,vx:0.36*v0,vy:-0.04*v0,vz:0,m:1},{x:2.6*R,y:-1.0*R,z:0,vx:-0.36*v0,vy:0.04*v0,vz:0,m:1}];const SPD=0.6;
+  const S=[];
+  function disk(ci,inc,node,n){const c=C[ci],ci_=Math.cos(inc),si=Math.sin(inc),cn=Math.cos(node),sn=Math.sin(node);
+    for(let k=0;k<n;k++){let r=R*(0.07+1.3*Math.pow(Math.random(),0.75));const arm=Math.random()<0.5?0:Math.PI;const th=arm+Math.log(r/(0.1*R))*1.1+rnd(-.45,.45);
+      const v=Math.sqrt(GM*r*r/Math.pow(r*r+eps*eps,1.5))*-1;
+      let x=r*Math.cos(th),y=r*Math.sin(th),z=rnd(-.02,.02)*R,vx=-v*Math.sin(th),vy=v*Math.cos(th),vz=0;
+      let y2=y*ci_-z*si,z2=y*si+z*ci_,vy2=vy*ci_-vz*si,vz2=vy*si+vz*ci_;y=y2;z=z2;vy=vy2;vz=vz2;
+      const X=x*cn-y*sn,Y=x*sn+y*cn,VX=vx*cn-vy*sn,VY=vx*sn+vy*cn;
+      S.push({x:c.x+X,y:c.y+Y,z:c.z+z,vx:c.vx+VX,vy:c.vy+VY,vz:c.vz+vz,g:ci,b:rnd(.35,1)})}}
+  disk(0,0.25,0.3,600);disk(1,0.45,-0.6,600);
+  let merged=false,tM=0,peri=false,lastD=1e9;const FL=Flashes();let sp=0;
+  function acc(o,out){let ax=0,ay=0,az=0;for(const c of C){const dx=c.x-o.x,dy=c.y-o.y,dz=c.z-o.z,e=merged?eps*1.25:eps,r2=dx*dx+dy*dy+dz*dz+e*e,f=GM*c.m/(r2*Math.sqrt(r2));ax+=dx*f;ay+=dy*f;az+=dz*f}out[0]=ax;out[1]=ay;out[2]=az}
+  const A=[0,0,0];
+  function step(h){
+    if(!merged){const a=C[0],b=C[1],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2),r2=d2+epsC*epsC,f=GM/(r2*Math.sqrt(r2));
+      const k=0.55*Math.exp(-Math.pow(d/(0.9*R),2));const vcx=(a.vx+b.vx)/2,vcy=(a.vy+b.vy)/2,vcz=(a.vz+b.vz)/2;
+      a.vx+=(dx*f-k*(a.vx-vcx))*h;a.vy+=(dy*f-k*(a.vy-vcy))*h;a.vz+=(dz*f-k*(a.vz-vcz))*h;
+      b.vx+=(-dx*f-k*(b.vx-vcx))*h;b.vy+=(-dy*f-k*(b.vy-vcy))*h;b.vz+=(-dz*f-k*(b.vz-vcz))*h;
+      for(const c of C){c.x+=c.vx*h;c.y+=c.vy*h;c.z+=c.vz*h}
+      if(d>lastD&&!peri&&d<2*R)peri=true;lastD=d;
+      const vr=Math.hypot(a.vx-b.vx,a.vy-b.vy,a.vz-b.vz);
+      if(d<0.12*R&&vr<0.6*v0){merged=true;C.splice(0,2,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,vx:vcx,vy:vcy,vz:vcz,m:2})}}
+    else{const c=C[0];c.x+=c.vx*h;c.y+=c.vy*h;c.z+=c.vz*h}
+    for(const o of S){acc(o,A);o.vx+=A[0]*h;o.vy+=A[1]*h;o.vz+=A[2]*h;o.x+=o.vx*h;o.y+=o.vy*h;o.z+=o.vz*h}}
+  const ct=Math.cos(0.45),st=Math.sin(0.45);const PX=o=>cx+o.x,PY=o=>cy+o.y*ct-o.z*st;
+  return{period:30,draw(c,W,H,t,dt){bg(c,W,H,'#07030E');
+    const sd=dt*SPD;let n=Math.ceil(sd/0.008);for(let i=0;i<n;i++)step(sd/n);if(merged&&!tM)tM=t;
+    const age=merged?smooth((t-tM)/7):0;
+    c.globalCompositeOperation='lighter';
+    C.forEach(k=>glow(c,PX(k),PY(k),R*(merged?0.75:0.5),merged?'rgba(255,220,170,1)':'rgba(230,225,255,1)',merged?0.45:0.35));
+    for(const o of S){const X=PX(o),Y=PY(o);if(X<-2||X>W+2||Y<-2||Y>H)continue;
+      let r,g,b;if(o.g===0){r=185;g=200;b=255}else{r=255;g=222;b=185}
+      r=Math.round(r+(255-r)*age);g=Math.round(g+(212-g)*age);b=Math.round(b+(165-b)*age);
+      c.fillStyle='rgba('+r+','+g+','+b+','+(o.b*0.85).toFixed(2)+')';c.fillRect(X-0.8,Y-0.8,1.7,1.7)}
+    c.globalCompositeOperation='source-over';
+    const close=!merged?Math.hypot(C[0].x-C[1].x,C[0].y-C[1].y)<1.7*R:(t-tM<3);
+    sp+=dt*(close?(burst?60:28):(burst?10:2));
+    while(sp>1){sp--;const k=C[Math.floor(rnd(0,C.length))];const a=rnd(0,TAU),rr=rnd(0,0.6*R);FL.add(PX(k)+Math.cos(a)*rr,PY(k)+Math.sin(a)*rr*0.7,6,'rgba(170,205,255,1)')}
+    FL.draw(c,dt);
+    txt(c,'≈ '+de(Math.min(t,29)*60/1000,1)+' Mrd. Jahre seit Beginn',W-10,18,AX,'right');
+    caption(c,W,H,!peri&&!merged?'Zwei Spiralgalaxien nähern sich':!merged?'Gezeitenkräfte reißen Sternschweife heraus':t-tM<5?'Die Kerne verschmelzen – Gas wird verdichtet, viele neue Sterne (blau)':'Übrig bleibt eine elliptische Galaxie mit alternden, rötlicheren Sternen');}}},
 galax(w,h,p){const mode=p.mode||'merge',Hh=h-28,cx=w/2,cy=Hh/2;
   function mk(R,n,col,tilt,arms=true){const s=[];for(let i=0;i<n;i++){const r=R*Math.pow(Math.random(),0.65),arm=Math.random()<0.5?0:Math.PI;s.push({r,a:arms?arm+r/R*3.4+rnd(-.35,.35):rnd(0,TAU),b:rnd(.4,1)})}return{R,s,col,tilt,x:0,y:0,rot:rnd(0,TAU)}}
   let Gs=[];const FL=Flashes();
