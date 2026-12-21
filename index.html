@@ -160,8 +160,8 @@ const EP=[
   txt:'Die Gravitation hat sich abgespalten. Starke, schwache und elektromagnetische Kraft sind nach den „Großen Vereinheitlichten Theorien“ (GUT) noch eine einzige Kraft. Am Ende der Ära, bei etwa 10⁻³⁶ s und 10²⁸ K, trennt sich die starke Kraft ab.',
   mod:'Hypothese: Die GUT-Vereinigung ist experimentell noch nicht bestätigt.'},
  {id:'inflation',n:'Inflation',k:'Infl.',a:1e-36,b:1e-32,anim:'inflation',
-  txt:'In einem winzigen Augenblick bläht sich der Raum um mindestens den Faktor 10²⁶ auf – der Bereich, der heute unser beobachtbares Universum ist, wächst von weit kleiner als ein Proton auf etwa Grapefruitgröße. Winzige Quantenschwankungen werden dabei auf kosmische Größe gezogen: Sie sind die Keime aller späteren Galaxien. Die Inflation erklärt, warum das Universum so flach und so gleichmäßig ist.',
-  mod:'Gut gestützte Theorie, der genaue Mechanismus ist aber unbekannt. Vor dem Ende der Inflation ist z nicht sinnvoll definiert.'},
+  txt:'In einem winzigen Augenblick wachsen alle Abstände im Raum um mindestens den Faktor 10²⁶ – überall gleichzeitig. Das Universum ist dabei keine Kugel, die in einen leeren Raum hineinwächst: Der Raum selbst dehnt sich. Winzige Quantenschwankungen werden dabei auf kosmische Größe gezogen: Sie sind die Keime aller späteren Galaxien. Die Inflation erklärt, warum das Universum so flach und so gleichmäßig ist.',
+  mod:'Gut gestützte Theorie, der genaue Mechanismus ist aber unbekannt. Ob das Universum als Ganzes endlich oder unendlich ist, wissen wir nicht – auch nicht für den Anfang. Die Animation zeigt nur einen Ausschnitt des Raums. Vor dem Ende der Inflation ist z nicht sinnvoll definiert.'},
  {id:'quark',n:'Quark-Ära',k:'Quarks',a:1e-32,b:1e-6,anim:'quark',
   txt:'Das Universum ist eine extrem heiße „Suppe“ aus Quarks, Antiquarks und Gluonen – das Quark-Gluon-Plasma. Teilchen und Antiteilchen entstehen ständig aus Energie und vernichten sich wieder. Bei etwa 10⁻¹² s trennen sich elektromagnetische und schwache Kraft, und die Teilchen erhalten über das Higgs-Feld ihre Masse. Ein solches Plasma kann man heute am CERN für Sekundenbruchteile herstellen.',mod:MOD_Q},
  {id:'hadron',n:'Hadronen-Ära',k:'Hadronen',a:1e-6,b:1,anim:'hadron',
@@ -219,7 +219,7 @@ let W=0,H=0,dpr=1,mode='lin';
 const ULO=-44.5,UHI=Math.log10(T0);
 const L={t0:0,t1:T0};
 const G={u0:ULO,u1:UHI};
-let hits=[],dirty=true,geo={},film=null;
+let hits=[],dirty=true,geo={},film=null,ptrF=0.5,dragPtr=false;const PXp=()=>W*ptrF;
 
 function xOf(t){if(mode==='lin')return (t-L.t0)/(L.t1-L.t0)*W;const u=t<=0?ULO-1:Math.log10(t);return (u-G.u0)/(G.u1-G.u0)*W;}
 function tOfX(x){if(mode==='lin')return L.t0+x/W*(L.t1-L.t0);return Math.pow(10,G.u0+x/W*(G.u1-G.u0));}
@@ -234,10 +234,10 @@ function clampView(){
 function zoomAt(x,f){if(mode==='lin'){const tc=tOfX(x),s=(L.t1-L.t0)/f;L.t0=tc-x/W*s;L.t1=L.t0+s}
   else{const uc=G.u0+x/W*(G.u1-G.u0),s=(G.u1-G.u0)/f;G.u0=uc-x/W*s;G.u1=G.u0+s}clampView();}
 function panBy(dx){if(mode==='lin'){const d=dx/W*(L.t1-L.t0);L.t0-=d;L.t1-=d}else{const d=dx/W*(G.u1-G.u0);G.u0-=d;G.u1-=d}clampView();}
-function setMode(m){if(m===mode)return;const tc=tOfX(W/2);
+function setMode(m){if(m===mode)return;const tc=tOfX(PXp());
   if(m==='log'){if(L.t1-L.t0>T0*0.9){G.u0=ULO;G.u1=UHI}else{const uc=Math.log10(Math.max(tc,1e-44));const s=Math.max(3,Math.min(40,Math.log10((L.t1-L.t0)/Math.max(L.t0,1e-44))+2));G.u0=uc-s/2;G.u1=uc+s/2}}
   else{if(G.u1-G.u0>30){L.t0=0;L.t1=T0}else{const s=Math.max(Math.pow(10,G.u1)-Math.pow(10,G.u0),1e-44);L.t0=tc-s/2;L.t1=tc+s/2}}
-  mode=m;document.getElementById('bLin').classList.toggle('on',m==='lin');document.getElementById('bLog').classList.toggle('on',m==='log');clampView();}
+  mode=m;setFix(m==='lin'?'L':'R',true);document.getElementById('bLin').classList.toggle('on',m==='lin');document.getElementById('bLog').classList.toggle('on',m==='log');clampView();}
 
 // ---------- Zeichnen ----------
 function resize(){dpr=Math.min(window.devicePixelRatio||1,3);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);dirty=true;}
@@ -351,27 +351,29 @@ function draw(){
   const zt=zTicks();ctx.font='11.5px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
   zt.forEach(o=>{ctx.strokeStyle=AX;ctx.beginPath();ctx.moveTo(o.x,zy-3);ctx.lineTo(o.x,zy+3);ctx.stroke();ctx.fillStyle=AX;const lx=Math.min(Math.max(o.x,o.w/2+2),W-o.w/2-2);ctx.fillText(o.lab,lx,zy+5)});
   hits.push({x:0,y:zy-8,w:W,h:24,item:'z',weak:true});
-  // Bildmitte
-  const cx=Math.round(W/2)+0.5;ctx.strokeStyle='rgba(217,204,255,.7)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,stripTop-4);ctx.lineTo(cx,zy+3);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=FR;ctx.beginPath();ctx.moveTo(cx-5,barBot+1);ctx.lineTo(cx+5,barBot+1);ctx.lineTo(cx,barBot-6);ctx.fill();
-  // Bühne folgt der Bildmitte
-  let ci=null,bd=40;EV.forEach(ev=>{const d=Math.abs(xOf(ev.t)-W/2);if(d<bd){bd=d;ci=ev}});if(!ci)ci=epochAt(tOfX(W/2));
+  // Zeiger (verschiebbar)
+  const cx=Math.round(PXp())+0.5;ctx.strokeStyle='rgba(217,204,255,.85)';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,stripTop-4);ctx.lineTo(cx,zy+3);ctx.stroke();ctx.setLineDash([]);
+  ctx.save();ctx.shadowColor=FR;ctx.shadowBlur=dragPtr?12:6;ctx.fillStyle=FR;ctx.beginPath();ctx.arc(cx,barBot,10,0,TAU);ctx.fill();ctx.restore();
+  ctx.strokeStyle=BG;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx-3,barBot-4);ctx.lineTo(cx-3,barBot+4);ctx.moveTo(cx+3,barBot-4);ctx.lineTo(cx+3,barBot+4);ctx.stroke();
+  geo.zy=zy;
+  // Bühne folgt dem Zeiger
+  let ci=null,bd=40;EV.forEach(ev=>{const d=Math.abs(xOf(ev.t)-PXp());if(d<bd){bd=d;ci=ev}});if(!ci)ci=epochAt(tOfX(PXp()));
   if(ci&&ci!==stage.last){stage.last=ci;if(!stage.pinned&&!film)setStage(ci)}
   updateReadout();
 }
 function epochAt(t){for(const e of EP)if(t>=e.a&&t<e.b)return e;return t>=T0*0.999?EP[EP.length-1]:null}
 function scaleTxt(a){if(a>=0.1)return de(a*100,0)+' % von heute';if(a>=0.01)return de(a*100,1)+' % von heute';const f=1/a;return '1/'+(f<1e5?de(Math.round(f)):sci(f,1))+' von heute';}
 function updateReadout(){
-  const t=tOfX(W/2),el=document.getElementById('readout');
+  const t=tOfX(PXp()),el=document.getElementById('readout');
   const e=epochAt(t),zi=zInfo(t);
   let l2;if(zi.z===null)l2='z: nicht definiert';else l2='z ≈ '+fmtZ(zi.z)+' · T ≈ '+fmtK(TCMB*(1+zi.z))+' · Abstände: '+scaleTxt(1/(1+zi.z));
-  const h='Bildmitte: <b>'+fmtTime(t)+'</b> nach dem Urknall'+(e?' · <span class="m">'+e.n+'</span>':'')+'<br><span class="m">'+l2+'</span>';
+  const h='Zeiger: <b>'+fmtTime(t)+'</b> nach dem Urknall'+(e?' · <span class="m">'+e.n+'</span>':'')+'<br><span class="m">'+l2+'</span>';
   if(el.innerHTML!==h)el.innerHTML=h;
 }
 
 // ---------- Bühne (Animation + Erklärung) ----------
 function Runner(c){this.c=c;this.a=null;this.run=true;this.ctx=c.getContext('2d');}
-Runner.prototype.start=function(name,p,run=false){const w=this.c.clientWidth,h=this.c.clientHeight;this.a=null;if(!w||!h)return;
+Runner.prototype.start=function(name,p,run=true){const w=this.c.clientWidth,h=this.c.clientHeight;this.a=null;if(!w||!h)return;
   this.c.width=Math.round(w*dpr);this.c.height=Math.round(h*dpr);const k=clamp(Math.min(w/600,h/280),1,2.4);
   this.a={name,p,k,w:w/k,h:h/k,obj:ANIM[name](w/k,h/k,p),t:0};this.run=run;
   this.ctx.setTransform(dpr*k,0,0,dpr*k,0,0);this.a.obj.draw(this.ctx,this.a.w,this.a.h,0,0);};
@@ -403,7 +405,7 @@ document.getElementById('fPrev').onclick=()=>navGo(navIdx()-(FILM.includes(stage
 document.getElementById('fNext').onclick=()=>navGo(navIdx()+1);
 document.getElementById('fPlay').onclick=()=>{stage.r.run=!stage.r.run;navUI()};
 let fix='L';
-function setFix(f){fix=fix===f?null:f;document.getElementById('bFixL').classList.toggle('on',fix==='L');document.getElementById('bFixR').classList.toggle('on',fix==='R');}
+function setFix(f,force){fix=force?f:(fix===f?null:f);document.getElementById('bFixL').classList.toggle('on',fix==='L');document.getElementById('bFixR').classList.toggle('on',fix==='R');}
 document.getElementById('bFixL').onclick=()=>setFix('L');
 document.getElementById('bFixR').onclick=()=>setFix('R');
 const anchorX=x=>fix==='L'?0:fix==='R'?W:x;
@@ -413,9 +415,9 @@ let fly=null;
 function flyTo(item,dur=0.9){
   const a=item.a!==undefined?item.a:item.t,b=item.b!==undefined?item.b:item.t;const point=item.a===undefined;
   if(mode==='lin'){let c,s;if(point){c=item.t;s=Math.max(item.t*0.7,1e-43);if(item.id==='heute'){s=3*GYR;c=T0-1.5*GYR}}else{c=(a+b)/2;s=(b-a)*1.35;if(a===0){c=b*0.5;s=b*1.4}}
-    fly={m:'lin',c0:(L.t0+L.t1)/2,s0:L.t1-L.t0,c1:c,s1:s,t:0,dur};}
+    c+=(0.5-ptrF)*s;fly={m:'lin',c0:(L.t0+L.t1)/2,s0:L.t1-L.t0,c1:c,s1:s,t:0,dur};}
   else{let u0,u1;if(point){const u=Math.log10(Math.max(item.t,1e-44));u0=u-1.3;u1=u+1.3}else{u0=Math.log10(Math.max(a,b*1e-4,1e-46));u1=Math.log10(b);const m=(u1-u0)*0.15+0.25;u0-=m;u1+=m}
-    fly={m:'log',a0:G.u0,a1:G.u1,b0:u0,b1:u1,t:0,dur};}
+    const sh=(0.5-ptrF)*(u1-u0);u0+=sh;u1+=sh;fly={m:'log',a0:G.u0,a1:G.u1,b0:u0,b1:u1,t:0,dur};}
 }
 function stepFly(dt){fly.t+=dt/fly.dur;const e=Math.min(1,fly.t),k=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;
   if(fly.m==='lin'){const s=Math.exp(Math.log(fly.s0)+(Math.log(fly.s1)-Math.log(fly.s0))*k);let c;
@@ -432,12 +434,15 @@ function frame(ts){const dt=Math.min(0.05,lastF?(ts-lastF)/1000:0.016);lastF=ts;
 // ---------- Eingabe ----------
 const ptrs=new Map();let tap=null,lastPinch=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1&&Math.abs(e.clientX-PXp())<24&&e.clientY>geo.stripTop-8&&e.clientY<geo.zy+18){dragPtr=true;tap=null;fly=null;dirty=true;return}
+  if(dragPtr)return;
   if(ptrs.size===1)tap={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};else{tap=null;lastPinch=null}hideHint();});
-cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),nx=e.clientX,ny=e.clientY;
+cv.addEventListener('pointermove',e=>{if(dragPtr&&ptrs.has(e.pointerId)){ptrF=clamp(e.clientX/W,0.01,0.99);dirty=true;return}
+  if(!ptrs.has(e.pointerId)){if(Math.abs(e.clientX-PXp())<24&&e.clientY>geo.stripTop-8&&e.clientY<geo.zy+18)cv.style.cursor='ew-resize';else cv.style.cursor='';return}const p=ptrs.get(e.pointerId),nx=e.clientX,ny=e.clientY;
   if(ptrs.size===1){if(tap&&!tap.moved&&Math.hypot(nx-tap.x,ny-tap.y)>8){tap.moved=true;fly=null;if(film)filmPause(true)}if(tap&&tap.moved)panBy(nx-p.x);p.x=nx;p.y=ny;}
   else{fly=null;if(film&&!film.paused)filmPause(true);p.x=nx;p.y=ny;const [a,b]=[...ptrs.values()];const d=Math.max(20,Math.abs(a.x-b.x)+Math.abs(a.y-b.y)*0.3),mx=(a.x+b.x)/2;
     if(lastPinch){zoomAt(anchorX(mx),d/lastPinch.d);if(!fix||lastPinch.go||Math.abs(mx-lastPinch.m0)>18){lastPinch.go=true;panBy(mx-lastPinch.mx)}}lastPinch={d,mx,m0:lastPinch?lastPinch.m0:mx,go:lastPinch?lastPinch.go:false};}});
-function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);lastPinch=null;
+function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);lastPinch=null;if(dragPtr){if(ptrs.size===0){dragPtr=false;dirty=true}return}
   if(tap&&!tap.moved&&ptrs.size===0&&performance.now()-tap.t<500)handleTap(tap.x,tap.y);if(ptrs.size===0)tap=null;}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{e.preventDefault();fly=null;if(film&&!film.paused)filmPause(true);hideHint();
@@ -450,15 +455,15 @@ function handleTap(x,y){
   if(hit.item==='z'){openZ();return}
   selectItem(hit.item);}
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block')closeCard();else setSplit(false)}if(card.style.display==='block')return;
-  if(e.key==='+'||e.key==='=')zoomAt(anchorX(W/2),1.5);if(e.key==='-')zoomAt(anchorX(W/2),1/1.5);if(e.key==='ArrowLeft')panBy(W*0.15);if(e.key==='ArrowRight')panBy(-W*0.15);
+  if(e.key==='+'||e.key==='=')zoomAt(anchorX(PXp()),1.5);if(e.key==='-')zoomAt(anchorX(PXp()),1/1.5);if(e.key==='ArrowLeft')panBy(W*0.15);if(e.key==='ArrowRight')panBy(-W*0.15);
   if(e.key===' '){e.preventDefault();stage.r.run=!stage.r.run;navUI()}if(e.key==='PageDown')navGo(navIdx()+1);if(e.key==='PageUp')navGo(navIdx()-1);});
 document.getElementById('bLin').onclick=()=>setMode('lin');
 document.getElementById('bLog').onclick=()=>setMode('log');
 document.getElementById('bAll').onclick=resetView;
 document.getElementById('bZ').onclick=openZ;
 document.getElementById('bHelp').onclick=openHelp;
-document.getElementById('zIn').onclick=()=>{fly=null;zoomAt(anchorX(W/2),2)};
-document.getElementById('zOut').onclick=()=>{fly=null;zoomAt(anchorX(W/2),0.5)};
+document.getElementById('zIn').onclick=()=>{fly=null;zoomAt(anchorX(PXp()),2)};
+document.getElementById('zOut').onclick=()=>{fly=null;zoomAt(anchorX(PXp()),0.5)};
 document.getElementById('readout').onclick=openZ;
 document.getElementById('veil').onclick=closeCard;
 setTimeout(hideHint,10000);function hideHint(){const h=document.getElementById('shint');h.style.opacity=0;setTimeout(()=>h.style.display='none',1000)}
@@ -481,11 +486,11 @@ function metaFor(it){
 function openHelp(){
   showCard('<h2>Kosmologie – Bedienung</h2><p>Die Leiste unten zeigt die 13,8 Milliarden Jahre seit dem Urknall – links der Urknall, rechts heute. Ihre Farben folgen der Temperatur des Universums: weißglühend am Anfang, dann gelb, orange und bordeauxrot, dunkel im Dunklen Zeitalter und schließlich blau-violett im Licht der Sterne. Rote Linien markieren 1 s, 3 min, 1 Jahr, 1000 Jahre, 1 Mio. und 1 Mrd. Jahre.</p>'+
   '<p><b>Zoomen:</b> zwei Finger, Mausrad oder + / −. <b>Verschieben:</b> ziehen.</p>'+
-  '<p><b>Bühne:</b> Oben läuft die Animation zur Epoche in der Bildmitte. Antippen der Bühne blendet rechts die Erklärung ein und wieder aus. Ein Schild oder eine Epoche antippen zeigt genau diese.</p>'+
-  '<p><b>⏪ ▶/⏸ ⏩</b> in der Titelzeile der Bühne: zur vorigen bzw. nächsten Animation springen (die Zeitleiste fliegt mit) und die Animation starten oder anhalten. Jede Animation steht zunächst still und startet erst mit ▶.</p>'+
-  '<p><b>⇤ Links fix / Rechts fix ⇥:</b> Beim Zoomen bleibt der linke bzw. rechte Rand stehen. Erst wenn man beide Finger gemeinsam zur Seite schiebt, verschiebt sich die Ansicht. Ist kein Schalter aktiv, wird um die Finger herum gezoomt.</p>'+
+  '<p><b>Bühne:</b> Oben läuft die Animation zu der Epoche, auf die der Zeiger zeigt. Den Zeiger kann man am runden Knopf auf der Leiste nach links und rechts ziehen. Antippen der Bühne blendet rechts die Erklärung ein und wieder aus. Ein Schild oder eine Epoche antippen zeigt genau diese.</p>'+
+  '<p><b>⏪ ▶/⏸ ⏩</b> in der Titelzeile der Bühne: zur vorigen bzw. nächsten Animation springen (die Zeitleiste fliegt mit) und die Animation starten oder anhalten.</p>'+
+  '<p><b>⇤ Links fix / Rechts fix ⇥:</b> Bei „Linear“ ist automatisch links fix eingestellt, bei „Logarithmisch“ rechts fix. Beim Zoomen bleibt der linke bzw. rechte Rand stehen. Erst wenn man beide Finger gemeinsam zur Seite schiebt, verschiebt sich die Ansicht. Ist kein Schalter aktiv, wird um die Finger herum gezoomt.</p>'+
   '<p><b>Linear</b> ist maßstabsgetreu: Die ersten 380 000 Jahre sind dann nicht einmal ein Pixel breit. <b>Logarithmisch</b> gibt jeder Zehnerpotenz gleich viel Platz.</p>'+
-  '<p>Unter der Zeitachse läuft die <b>Rotverschiebung z</b> mit. Die Anzeige ganz unten gilt für die Bildmitte. Zeit und z werden mit dem kosmologischen Standardmodell ΛCDM berechnet.</p>');}
+  '<p>Unter der Zeitachse läuft die <b>Rotverschiebung z</b> mit. Die Anzeige ganz unten gilt für die Zeigerposition. Zeit und z werden mit dem kosmologischen Standardmodell ΛCDM berechnet.</p>');}
 function fmtLen(nm){if(nm<1000)return de(nm,0)+' nm';if(nm<1e6)return de(nm/1000,nm<1e4?2:1)+' µm';if(nm<1e9)return de(nm/1e6,2)+' mm';return de(nm/1e9,2)+' m';}
 function bandOf(nm){return nm<380?'Ultraviolett':nm<=780?'sichtbares Licht':nm<1e6?'Infrarot':'Mikrowellen'}
 function openZ(){
@@ -558,19 +563,22 @@ kraefte(w,h,p){const F=p.f||[];const xs=[.15,.45,.75],tl=['10⁻⁴³ s','10⁻�
       if(rev>=1)txt(c,s.n,X(1)+8,s.y(1)+4,s.c,'left',12.5)});
     txt(c,'eine vereinte Kraft?',X(0),yc-12,AX,'left',11.5);
     caption(c,W,H,F.includes(2)?'Elektromagnetische und schwache Kraft trennen sich':F.includes(0)?'Erst trennt sich die Gravitation, dann die starke Kraft':'Kräfte trennen sich beim Abkühlen');}}},
-inflation(w,h){const B=[];for(let i=0;i<70;i++)B.push({x:rnd(-.5,.5),y:rnd(-.5,.5),r:rnd(.05,.16),hi:Math.random()<0.5,a:rnd(.25,.6)});
-  return{period:9,draw(c,W,H,t){bg(c,W,H);const g=smooth((t-1.2)/2);const S=4*Math.exp(g*Math.log(Math.max(W,H)*1.5/4));
-    const cx=W/2,cy=(H-26)/2;
-    if(S<10){const q=0.6+0.4*Math.sin(t*9);glow(c,cx,cy,26,'rgba(255,255,255,.95)',0.7+0.3*q);dot(c,cx,cy,2.2,'#fff');
-      for(let k=0;k<6;k++){const a=t*3+k;glow(c,cx+Math.cos(a)*7*q,cy+Math.sin(a*1.3)*7*q,6,'rgba(217,204,255,1)',0.5)}}
-    else{c.save();c.beginPath();c.arc(cx,cy,S*0.62,0,TAU);c.clip();
-      const bgG=c.createRadialGradient(cx,cy,0,cx,cy,S*0.62);bgG.addColorStop(0,'#4A3088');bgG.addColorStop(1,'#2A1850');c.fillStyle=bgG;c.fillRect(cx-S,cy-S,2*S,2*S);
-      B.forEach(b=>{const x=cx+b.x*S,y=cy+b.y*S,r=b.r*S;if(x+r<0||x-r>W||y+r<0||y-r>H)return;glow(c,x,y,r,b.hi?'rgba(225,215,255,1)':'rgba(18,8,32,1)',b.a)});
-      c.strokeStyle='rgba(237,230,255,.22)';c.lineWidth=1;const N=10,cs=S/N;
-      for(let i=-N;i<=N;i++){const o=i*cs;if(Math.abs(o)>Math.max(W,H))continue;c.beginPath();c.moveTo(cx+o,cy-S);c.lineTo(cx+o,cy+S);c.moveTo(cx-S,cy+o);c.lineTo(cx+S,cy+o);c.stroke()}
-      c.restore();if(S*0.62<Math.max(W,H))ring(c,cx,cy,S*0.62,'rgba(217,204,255,.6)',1.2);}
-    const n=Math.round(g*26);c.fillStyle='rgba(14,6,25,.8)';c.fillRect(8,8,190,26);txt(c,'Ausdehnung: × 10'+sup(n),16,26,TX,'left',14);
-    caption(c,W,H,g<=0?'Winzige Quantenschwankungen in einem Raum kleiner als ein Proton':g<1?'Der Raum bläht sich exponentiell auf – das Gitter wird gestreckt':'Helle und dunkle Flecken → später Galaxienhaufen und Leerräume');}}},
+inflation(w,h){const T=256,tc=document.createElement('canvas');tc.width=tc.height=T;const q=tc.getContext('2d');
+  q.fillStyle='#3A2470';q.fillRect(0,0,T,T);
+  for(let i=0;i<46;i++){const x=rnd(0,T),y=rnd(0,T),r=rnd(.06,.2)*T,hi=Math.random()<0.5,a=rnd(.25,.6);
+    for(const ox of [-T,0,T])for(const oy of [-T,0,T])glow(q,x+ox,y+oy,r,hi?'rgba(225,215,255,1)':'rgba(14,6,28,1)',a)}
+  return{period:9,draw(c,W,H,t){bg(c,W,H);const Hh=H-26,g=smooth((t-1.2)/2.2);const S=14*Math.exp(g*Math.log(Math.max(W,Hh)*1.0/14));
+    const cx=W/2,cy=Hh/2;c.save();c.beginPath();c.rect(0,0,W,Hh);c.clip();
+    const x0=cx-S/2-Math.ceil((cx-S/2)/S)*S,y0=cy-S/2-Math.ceil((cy-S/2)/S)*S;
+    for(let x=x0;x<W;x+=S)for(let y=y0;y<Hh;y+=S)c.drawImage(tc,x,y,S+0.5,S+0.5);
+    if(g<=0.02){const sh=0.12+0.08*Math.sin(t*7);c.fillStyle='rgba(255,255,255,'+sh.toFixed(2)+')';c.fillRect(0,0,W,Hh)}
+    const gs=S/4;if(gs>=4){c.strokeStyle='rgba(237,230,255,.22)';c.lineWidth=1;c.beginPath();
+      for(let x=cx-Math.ceil(cx/gs)*gs;x<=W;x+=gs){c.moveTo(x,0);c.lineTo(x,Hh)}for(let y=cy-Math.ceil(cy/gs)*gs;y<=Hh;y+=gs){c.moveTo(0,y);c.lineTo(W,y)}c.stroke()}
+    glow(c,cx-S*0.18,cy-S*0.05,4,'rgba(255,233,176,1)',0.9);glow(c,cx+S*0.22,cy+S*0.08,4,'rgba(255,233,176,1)',0.9);
+    c.strokeStyle='rgba(255,233,176,.6)';c.setLineDash([3,3]);c.beginPath();c.moveTo(cx-S*0.18,cy-S*0.05);c.lineTo(cx+S*0.22,cy+S*0.08);c.stroke();c.setLineDash([]);
+    c.restore();
+    const n=Math.round(g*26);c.fillStyle='rgba(14,6,25,.8)';c.fillRect(8,8,230,26);txt(c,'Abstände: × 10'+sup(n),16,26,TX,'left',14);
+    caption(c,W,H,g<=0?'Ein Ausschnitt des Raums mit winzigen Quantenschwankungen':g<1?'Alle Abstände wachsen exponentiell – überall gleichzeitig':'Helle und dunkle Flecken → später Galaxienhaufen und Leerräume');}}},
 quark(w,h){const P=[];for(let i=0;i<64;i++)P.push({x:rnd(0,w),y:rnd(0,h-28),vx:rnd(-60,60),vy:rnd(-60,60),c:i%3,a:i%2===1});const FL=Flashes();let nx=0.4;
   return{draw(c,W,H,t,dt){bg(c,W,H,'#1A0B22');glow(c,W/2,H/2,W*0.6,'rgba(255,190,120,.10)');
     P.forEach(p=>walk(p,dt,W,H-28,600,110));
@@ -645,17 +653,27 @@ dichten(w,h,p){const mk=p.mark;const far=mk==='eq';const xm=far?-6:-2.5,xM=0.35,
     const mx={eq:[Math.log10(Or/Om),'Materie = Strahlung (z ≈ 3400)'],lam:[Math.log10(Math.cbrt(Om/OL)),'Dunkle Energie = Materie (z ≈ 0,3)']}[mk];
     if(mx){c.strokeStyle='rgba(217,204,255,.7)';c.setLineDash([4,3]);c.beginPath();c.moveTo(X(mx[0]),tp);c.lineTo(X(mx[0]),b);c.stroke();c.setLineDash([]);txt(c,mx[1],X(mx[0])>W*0.6?X(mx[0])-6:X(mx[0])+6,tp+70,TX,X(mx[0])>W*0.6?'right':'left',12)}
     caption(c,W,H,'Es dominiert: '+C[dom].n);}}},
-netz(w,h){const Hh=h-28;const nodes=[];for(let i=0;i<9;i++)nodes.push({x:rnd(w*0.08,w*0.92),y:rnd(Hh*0.1,Hh*0.9)});
-  const seg=[];nodes.forEach((n,i)=>{const d=nodes.map((m,j)=>({j,d:Math.hypot(m.x-n.x,m.y-n.y)})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d);for(let k=0;k<2;k++){const j=d[k].j;if(!seg.some(s=>(s[0]===i&&s[1]===j)||(s[0]===j&&s[1]===i)))seg.push([i,j])}});
-  const P=[];for(let i=0;i<640;i++){const x=rnd(0,w),y=rnd(0,Hh);let best=null,bd=1e9;
-    seg.forEach(s=>{const A=nodes[s[0]],B=nodes[s[1]],vx=B.x-A.x,vy=B.y-A.y,L2=vx*vx+vy*vy,u=clamp(((x-A.x)*vx+(y-A.y)*vy)/L2,0,1),px=A.x+u*vx,py=A.y+u*vy,d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best={px,py,u,A,B}}});
-    P.push({x,y,x0:x,y0:y,b:best,gas:i%4===0})}
-  return{period:13,draw(c,W,H,t){bg(c,W,H,'#0C0614');const k=smooth(t/7),k2=smooth((t-1)/8);
-    if(k>0.4){c.strokeStyle='rgba(159,168,230,'+(0.12*k).toFixed(2)+')';c.lineWidth=6;seg.forEach(s=>{c.beginPath();c.moveTo(nodes[s[0]].x,nodes[s[0]].y);c.lineTo(nodes[s[1]].x,nodes[s[1]].y);c.stroke()})}
-    P.forEach(o=>{const kk=o.gas?k2:k;const b=o.b,node=b.u<0.5?b.A:b.B;const tx=b.px+(node.x-b.px)*0.45*kk,ty=b.py+(node.y-b.py)*0.45*kk;
-      const x=o.x0+(tx-o.x0)*kk*0.92,y=o.y0+(ty-o.y0)*kk*0.92;dot(c,x,y,o.gas?1.6:1.1,o.gas?'rgba(140,170,230,.8)':'rgba(201,194,240,.5)')});
-    nodes.forEach(n=>glow(c,n.x,n.y,18,'rgba(201,194,240,1)',0.25*k));
-    caption(c,W,H,'Dunkle Materie (lila) bildet ein Netz, Gas (blau) sammelt sich darin');}}},
+netz(w,h){const Hh=h-28;const nodes=[];let tries=0;
+  while(nodes.length<16&&tries<500){tries++;const x=rnd(w*0.04,w*0.96),y=rnd(Hh*0.06,Hh*0.94);if(nodes.every(n=>Math.hypot(n.x-x,(n.y-y)*1.4)>w*0.13))nodes.push({x,y,m:rnd(.6,1.4)})}
+  const F=[];nodes.forEach((n,i)=>{const d=nodes.map((m,j)=>({j,d:Math.hypot(m.x-n.x,m.y-n.y)})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d);
+    for(let k=0;k<3;k++){const j=d[k].j;if(F.some(f=>(f.a===i&&f.b===j)||(f.a===j&&f.b===i)))continue;const A=n,B=nodes[j],L=d[k].d,nx=-(B.y-A.y)/L,ny=(B.x-A.x)/L,o=rnd(-.28,.28)*L;
+      F.push({a:i,b:j,cx:(A.x+B.x)/2+nx*o,cy:(A.y+B.y)/2+ny*o})}});
+  const bez=(f,u)=>{const A=nodes[f.a],B=nodes[f.b],v=1-u;return [v*v*A.x+2*v*u*f.cx+u*u*B.x,v*v*A.y+2*v*u*f.cy+u*u*B.y]};
+  const gauss=()=>{let a=0;for(let i=0;i<4;i++)a+=Math.random();return (a-2)/2};
+  const P=[];for(let i=0;i<2600;i++){const x0=rnd(0,w),y0=rnd(0,Hh);let tx,ty,kind;const r=Math.random();
+    if(r<0.6){const f=F[Math.floor(rnd(0,F.length))];const u=Math.random();const [bx,by]=bez(f,u);const sp=w*0.012*(1+2*Math.sin(Math.PI*u));tx=bx+gauss()*sp;ty=by+gauss()*sp;kind=1}
+    else if(r<0.8){const n=nodes[Math.floor(rnd(0,nodes.length))];const sp=w*0.018*n.m;tx=n.x+gauss()*sp;ty=n.y+gauss()*sp;kind=2}
+    else{tx=x0+rnd(-1,1)*w*0.02;ty=y0+rnd(-1,1)*w*0.02;kind=0}
+    P.push({x0,y0,tx,ty,kind,gas:Math.random()<0.25,ph:rnd(0,TAU),s:rnd(.7,1.3)})}
+  return{period:15,draw(c,W,H,t){bg(c,W,H,'#08040F');const k=smooth(t/8),k2=smooth((t-1.2)/8.5);
+    c.globalCompositeOperation='lighter';
+    if(k>0.3){c.lineCap='round';F.forEach(f=>{const A=nodes[f.a],B=nodes[f.b];c.strokeStyle='rgba(159,168,230,'+(0.07*k).toFixed(3)+')';c.lineWidth=10;c.beginPath();c.moveTo(A.x,A.y);c.quadraticCurveTo(f.cx,f.cy,B.x,B.y);c.stroke()})}
+    for(const o of P){const kk=Math.min(1,(o.gas?k2:k)*o.s);const jx=Math.sin(t*0.7+o.ph)*1.2,jy=Math.cos(t*0.6+o.ph)*1.2;
+      const x=o.x0+(o.tx-o.x0)*kk+jx,y=o.y0+(o.ty-o.y0)*kk+jy;
+      c.fillStyle=o.gas?'rgba(140,175,240,.55)':(o.kind===0?'rgba(201,194,240,.22)':'rgba(201,194,240,.42)');c.fillRect(x,y,o.gas?1.6:1.2,o.gas?1.6:1.2)}
+    nodes.forEach(n=>glow(c,n.x,n.y,22*n.m,'rgba(201,194,240,1)',0.28*k));
+    c.globalCompositeOperation='source-over';
+    caption(c,W,H,k<0.5?'Fast gleichmäßig verteilte Materie – noch leuchtet nichts':'Dunkle Materie (lila) formt ein Netz aus Fäden und Knoten, Gas (blau) folgt');}}},
 sterne(w,h){const Hh=h-28,cx=w/2,cy=Hh/2;const P=[];for(let i=0;i<340;i++){const r=rnd(10,Hh*0.48);P.push({r,a:rnd(0,TAU),r0:r,v:rnd(0.3,0.7)})}
   return{period:11,draw(c,W,H,t,dt){bg(c,W,H,'#0C0614');const ig=t>4.6,s=t-4.6;
     P.forEach(o=>{if(!ig){o.r=Math.max(3,o.r-o.r*dt*0.35*smooth(t/2));o.a+=dt*o.v*30/(o.r+20)}else{const R=s*70;if(o.r<R+6)o.r+=dt*90*(1-Math.min(1,s/4));o.a+=dt*o.v*30/(o.r+20)}
@@ -663,18 +681,26 @@ sterne(w,h){const Hh=h-28,cx=w/2,cy=Hh/2;const P=[];for(let i=0;i<340;i++){const
     if(!ig){const k=smooth(t/4.6);glow(c,cx,cy,10+k*26,'rgba(200,170,255,1)',0.25+k*0.4)}
     else{const R=s*70;glow(c,cx,cy,Math.min(R,W),'rgba(111,143,216,1)',0.18);ring(c,cx,cy,R,'rgba(190,210,255,'+Math.max(0,0.6-s*0.1).toFixed(2)+')',1.5);glow(c,cx,cy,40,'rgba(220,235,255,1)',0.95);dot(c,cx,cy,6,'#fff')}
     caption(c,W,H,!ig?'Gas stürzt im Knoten der Dunklen Materie zusammen':'Ein Stern zündet – sein UV-Licht ionisiert die Umgebung');}}},
-reion(w,h){const Hh=h-28,cols=72,cell=w/cols,rows=Math.ceil(Hh/cell);const S=[];const nz=[];for(let i=0;i<cols*rows;i++)nz.push(Math.random());let next=0.4,done=null;
-  return{get period(){return done!==null?done+2.5:0},draw(c,W,H,t){bg(c,W,H,'#06030C');
-    if(t>next&&S.length<60){S.push({x:rnd(0,W),y:rnd(0,Hh),t0:t,k:rnd(0.7,1.3)});next=t+rnd(0.12,0.35)}
-    const R=S.map(s=>Math.pow(Math.max(0,t-s.t0),0.75)*cell*3.4*s.k);const ion=new Uint8Array(cols*rows);let n=0;
-    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=(i+0.5)*cell,y=(j+0.5)*cell;let f=0;for(let k=0;k<S.length;k++){const dx=x-S[k].x,dy=y-S[k].y;if(dx*dx+dy*dy<R[k]*R[k]){f=1;break}}ion[j*cols+i]=f;if(!f)n++}
-    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const id=j*cols+i;if(ion[id]){c.fillStyle='rgba(111,143,216,.07)';c.fillRect(i*cell,j*cell,cell+0.5,cell+0.5);continue}
-      const edge=(i>0&&ion[id-1])||(i<cols-1&&ion[id+1])||(j>0&&ion[id-cols])||(j<rows-1&&ion[id+cols]);
-      c.fillStyle=edge?'rgba(217,204,255,.75)':'rgba('+Math.round(70+nz[id]*30)+','+Math.round(46+nz[id]*20)+','+Math.round(110+nz[id]*40)+',.85)';c.fillRect(i*cell,j*cell,cell+0.5,cell+0.5)}
-    S.forEach(s=>{glow(c,s.x,s.y,9,'rgba(220,235,255,1)',0.9);dot(c,s.x,s.y,1.8,'#fff')});
-    const frac=n/(cols*rows);if(frac===0&&done===null)done=t;
+reion(w,h){const Hh=h-28,sc=2;const base=document.createElement('canvas');base.width=w*sc;base.height=Hh*sc;const b=base.getContext('2d');b.scale(sc,sc);
+  b.fillStyle='rgb(62,40,100)';b.fillRect(0,0,w,Hh);for(let i=0;i<140;i++)glow(b,rnd(0,w),rnd(0,Hh),rnd(10,48),Math.random()<0.5?'rgba(120,90,170,1)':'rgba(30,16,52,1)',rnd(.3,.6));
+  const fog=document.createElement('canvas');fog.width=w*sc;fog.height=Hh*sc;const f=fog.getContext('2d');
+  const S=[];let next=0.3,done=null;
+  return{get period(){return done!==null?done+3:0},draw(c,W,H,t){bg(c,W,H,'#05020A');
+    if(t>next&&S.length<70){const x=rnd(0,W),y=rnd(0,Hh);const lobes=[];for(let i=0;i<4;i++)lobes.push({dx:rnd(-1,1),dy:rnd(-1,1),k:rnd(.6,1.1)});S.push({x,y,t0:t,k:rnd(.75,1.25),lobes});next=t+rnd(0.1,0.3)}
+    const grow=s=>Math.pow(Math.max(0,t-s.t0),0.8)*W*0.032*s.k;
+    f.setTransform(1,0,0,1,0,0);f.globalCompositeOperation='copy';f.drawImage(base,0,0);f.setTransform(sc,0,0,sc,0,0);
+    f.globalCompositeOperation='source-atop';
+    S.forEach(s=>{const r=grow(s);if(r<1)return;s.lobes.forEach(l=>{const x=s.x+l.dx*r*0.35,y=s.y+l.dy*r*0.35,rr=r*l.k;const g=f.createRadialGradient(x,y,rr*0.8,x,y,rr*1.18);g.addColorStop(0,'rgba(217,204,255,0)');g.addColorStop(.35,'rgba(217,204,255,.85)');g.addColorStop(1,'rgba(217,204,255,0)');f.fillStyle=g;f.beginPath();f.arc(x,y,rr*1.2,0,TAU);f.fill()})});
+    f.globalCompositeOperation='destination-out';
+    S.forEach(s=>{const r=grow(s);if(r<1)return;s.lobes.forEach(l=>{const x=s.x+l.dx*r*0.35,y=s.y+l.dy*r*0.35,rr=r*l.k;const g=f.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.82,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');f.fillStyle=g;f.beginPath();f.arc(x,y,rr,0,TAU);f.fill()})});
+    f.globalCompositeOperation='source-over';
+    c.save();c.globalCompositeOperation='lighter';S.forEach(s=>glow(c,s.x,s.y,Math.min(grow(s),60),'rgba(111,143,216,1)',0.12));c.restore();
+    c.drawImage(fog,0,0,W,Hh);
+    S.forEach(s=>{glow(c,s.x,s.y,8,'rgba(220,235,255,1)',0.9);dot(c,s.x,s.y,1.6,'#fff')});
+    let n=0,N=0;for(let y=4;y<Hh;y+=8)for(let x=4;x<W;x+=8){N++;let ion=false;for(const s of S){const r=grow(s);if(r<1)continue;for(const l of s.lobes){const dx=x-(s.x+l.dx*r*0.35),dy=y-(s.y+l.dy*r*0.35),rr=r*l.k*0.9;if(dx*dx+dy*dy<rr*rr){ion=true;break}}if(ion)break}if(!ion)n++}
+    const frac=n/N;if(frac<0.002&&done===null)done=t;
     c.fillStyle='rgba(14,6,25,.8)';c.fillRect(W-196,6,190,22);txt(c,'neutraler Wasserstoff: '+de(frac*100)+' %',W-12,22,TX,'right',12.5);
-    caption(c,W,H,'UV-Licht der ersten Galaxien „frisst“ Blasen in den Nebel');}}},
+    caption(c,W,H,frac>0.6?'UV-Licht der ersten Galaxien „frisst“ Blasen in den Nebel':frac>0.05?'Die Blasen wachsen und verbinden sich wie Schaum':'Das Gas zwischen den Galaxien ist wieder ionisiert');}}},
 merger(w,h,p){const Hh=h-28,cx=w/2,cy=Hh/2,R=Math.min(w*0.42,Hh)*0.27;const burst=!!p.burst;
   const v0=TAU*R/3.2,eps=0.35*R,GM=v0*v0*Math.pow(R*R+eps*eps,1.5)/(R*R),epsC=0.8*R;
   const C=[{x:-2.6*R,y:1.0*R,z:0,vx:0.36*v0,vy:-0.04*v0,vz:0,m:1},{x:2.6*R,y:-1.0*R,z:0,vx:-0.36*v0,vy:0.04*v0,vz:0,m:1}];const SPD=0.6;
@@ -736,17 +762,21 @@ galax(w,h,p){const mode=p.mode||'merge',Hh=h-28,cx=w/2,cy=Hh/2;
     FL.draw(c,dt);
     if(mode==='mw'){const g=Gs[0],a=g.s[5].a+g.rot,sx=g.x+Math.cos(a)*g.R*0.6,sy=g.y+Math.sin(a)*g.R*0.6*g.tilt;ring(c,sx,sy,5,'#FFE9B0',1.2);txt(c,'hier entsteht später die Sonne',sx+8,sy-8,'#FFE9B0','left',11.5)}
     caption(c,W,H,mode==='noon'?'Sternentstehung auf dem Höhepunkt (blaue Blitze = neue Sterne)':mode==='young'?'Kleine, junge Galaxien voller neuer Sterne verschmelzen':mode==='mw'?'Die Milchstraße schluckt kleine Begleitgalaxien':'Zwei Galaxien verschmelzen');}}},
-expansion(w,h){const Hh=h-28,t1=2*GYR,t2=32*GYR,a1=aOfT(t1);const off=[];for(let i=0;i<400;i++)off.push([rnd(-.25,.25),rnd(-.25,.25),rnd(.5,1)]);
-  return{period:11,draw(c,W,H,t){bg(c,W,H,'#0A0512');const tm=t1+(t2-t1)*Math.min(1,t/9),a=aOfT(tm),sp=16*a/a1,cx=W/2,cy=Hh/2;
-    const n=Math.ceil(Math.max(W,Hh)/sp/2)+1;let k=0;
-    for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const o=off[(k++)%400];const x=cx+(i+(i||j?o[0]:0))*sp,y=cy+(j+(i||j?o[1]:0))*sp;if(x<-5||x>W+5||y<-5||y>Hh+5)continue;
-      glow(c,x,y,6,'rgba(201,194,240,1)',0.35*o[2]);c.fillStyle='rgba(225,220,255,'+(0.55+0.45*o[2]).toFixed(2)+')';c.beginPath();c.ellipse(x,y,3.2,1.7,o[0]*6,0,TAU);c.fill()}
-    glow(c,cx,cy,10,'rgba(255,233,176,1)',0.8);txt(c,'Milchstraße',cx+8,cy-6,'#FFE9B0','left',11.5);
+expansion(w,h){const Hh=h-28,t1=2*GYR,t2=25*GYR,a1=aOfT(t1),sp0=10;const G=[];const spr=document.createElement('canvas');spr.width=spr.height=32;const sq=spr.getContext('2d');glow(sq,16,16,16,'rgba(201,194,240,1)',0.5);sq.fillStyle='rgba(235,230,255,.95)';sq.beginPath();sq.ellipse(16,16,5,2.6,0.4,0,TAU);sq.fill();
+  const rx=w/2/sp0*1.08,ry=Hh/2/sp0*1.08;const cl=[];for(let i=0;i<14;i++)cl.push([rnd(-rx,rx),rnd(-ry,ry)]);
+  for(let i=0;i<1700;i++){let x,y;if(Math.random()<0.45){const q=cl[Math.floor(rnd(0,cl.length))];x=q[0]+rnd(-1.6,1.6);y=q[1]+rnd(-1.6,1.6)}else{x=rnd(-rx,rx);y=rnd(-ry,ry)}
+    if(Math.hypot(x,y)<1.2)continue;G.push({x,y,b:rnd(.4,1),ang:rnd(0,Math.PI),e:rnd(.35,.8),s:rnd(.8,1.6)})}
+  return{period:12,draw(c,W,H,t){bg(c,W,H,'#0A0512');const tm=t1+(t2-t1)*Math.min(1,t/10),a=aOfT(tm),sp=sp0*a/a1,cx=W/2,cy=Hh/2;
+    c.globalCompositeOperation='lighter';
+    for(const g of G){const x=cx+g.x*sp,y=cy+g.y*sp;if(x<-6||x>W+6||y<-6||y>Hh+6)continue;
+      const z=8*g.s;c.globalAlpha=0.45+0.55*g.b;c.drawImage(spr,x-z/2,y-z/2,z,z)}c.globalAlpha=1;
+    c.globalCompositeOperation='source-over';
+    glow(c,cx,cy,10,'rgba(255,233,176,1)',0.85);dot(c,cx,cy,2.4,'#FFF3D0');txt(c,'Milchstraße',cx+8,cy-6,'#FFE9B0','left',11.5);
     const gw=128,gh=72,gx=W-gw-10,gy=10;c.fillStyle='rgba(14,6,25,.85)';c.fillRect(gx-4,gy-4,gw+8,gh+22);c.strokeStyle=AX;c.lineWidth=1;c.strokeRect(gx,gy,gw,gh);
     const am=aOfT(t2);c.strokeStyle='#9FA8E6';c.lineWidth=1.6;c.beginPath();for(let q=0;q<=60;q++){const tt=q/60*t2,aa=aOfT(tt);const X=gx+q/60*gw,Y=gy+gh-aa/am*gh;q?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke();
     const hx=gx+T0/t2*gw;c.strokeStyle='rgba(255,233,176,.6)';c.beginPath();c.moveTo(hx,gy);c.lineTo(hx,gy+gh);c.stroke();
-    dot(c,gx+tm/t2*gw,gy+gh-a/am*gh,3.5,'#fff');txt(c,'Größe a(t) · heute',gx,gy+gh+13,AX,'left',10.5);
-    txt(c,fmtTime(tm)+(tm>T0?' (Zukunft)':''),10,20,TX,'left',13);
+    dot(c,gx+tm/t2*gw,gy+gh-a/am*gh,3.5,'#fff');txt(c,'Abstände a(t) · heute',gx,gy+gh+13,AX,'left',10.5);
+    c.fillStyle='rgba(14,6,25,.8)';c.fillRect(6,6,200,22);txt(c,fmtTime(tm)+(tm>T0?' (Zukunft)':''),12,22,TX,'left',13);
     caption(c,W,H,tm<tAcc?'Abstände wachsen – noch gebremst':'Abstände wachsen immer schneller – Dunkle Energie');}}},
 sonne(w,h){const Hh=h-28,cx=w/2,cy=Hh/2,R=Math.min(w*0.46,Hh*1.0);const PL=[0.2,0.3,0.4,0.55,0.72,0.88].map(f=>({f,a:rnd(0,TAU),n:0}));const P=[];
   for(let i=0;i<460;i++){const r=rnd(0.1,1);let pi=0,bd=9;PL.forEach((p,j)=>{const d=Math.abs(p.f-r);if(d<bd){bd=d;pi=j}});P.push({r,r0:r,a:rnd(0,TAU),pi,y0:rnd(-1,1),dust:Math.random()<0.5})}
